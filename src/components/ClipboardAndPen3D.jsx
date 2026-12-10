@@ -3,8 +3,8 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
-export const SCENE_FOV = 38;
-export const SCENE_CAMERA_Z = 8.9;
+const SCENE_FOV = 38;
+const SCENE_CAMERA_Z = 8.9;
 
 function createRendererAndEnv(container, zIndex) {
   const renderer = new THREE.WebGLRenderer({
@@ -363,8 +363,8 @@ export function ClipboardAndPen3D({
       const aspect = w / h;
       camera.aspect = aspect;
       camera.updateProjectionMatrix();
-      clipCtx.renderer.setSize(w, heightFallback(h), false);
-      penCtx.renderer.setSize(w, heightFallback(h), false);
+      clipCtx.renderer.setSize(w, h, false);
+      penCtx.renderer.setSize(w, h, false);
 
       responsiveScale = Math.min(1, Math.max(0.56, aspect / 1.15));
       clipboardPivot.scale.setScalar(responsiveScale);
@@ -379,10 +379,6 @@ export function ClipboardAndPen3D({
         });
       }
     };
-
-    function heightFallback(h) {
-      return h || window.innerHeight;
-    }
 
     const loader = new GLTFLoader();
 

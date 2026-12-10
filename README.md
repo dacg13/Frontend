@@ -6,7 +6,7 @@ Cinematic, scroll-driven editorial landing page for **PicMed** — transforming 
 
 - **React 18** + **Vite 5**
 - **GSAP + ScrollTrigger** for the pinned multi-chapter scroll transformation
-- **Three.js** (`GLTFLoader` + `RoomEnvironment` PBR lighting) for the 3D fountain pen animation
+- **Three.js** (`GLTFLoader` + `RoomEnvironment` PBR lighting) for the interactive 3D clipboard and fountain pen animation
 - **Lucide React** icons
 - **Instrument Serif** & **DM Sans** typography
 

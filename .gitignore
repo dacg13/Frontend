@@ -10,13 +10,6 @@ dist/
 Thumbs.db
 *.log
 
-# Legacy reference capture files (unused by PicMed React app)
-monolithstudio-com.html
-monolithstudio.com-assets/
-Monolith Studio • Contemporary Tattoo Studio — Brooklyn, NYC.png
-/assets/
-/app.js
-/styles.css
-/server.js
+# Source model binaries (runtime copies live in public/models/)
 /luxury_pen.glb
 /paper_tablet.glb

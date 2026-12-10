@@ -5,14 +5,7 @@ export default defineConfig({
   plugins: [react()],
   server: {
     watch: {
-      ignored: [
-        '**/monolithstudio.com-assets/**',
-        '**/assets/**',
-        '**/*.glb',
-        '**/*.gltf',
-        '**/*.mp4',
-        '**/*.mp3',
-      ],
+      ignored: ['**/*.glb', '**/*.gltf', '**/*.mp4', '**/*.mp3'],
     },
   },
 });
