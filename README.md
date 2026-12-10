@@ -33,6 +33,5 @@ When `VITE_PRESCRIPTION_VIDEO_URL` is unset, `HeroTransformation` renders the in
 
 ## 3D Model Credits & Attribution
 
-- **"Luxury Pen"** (`public/models/fountain-pen.glb`) by **dylanheyes** ([Sketchfab profile](https://sketchfab.com/dylanheyes))
-- Source: [Luxury Pen on Sketchfab](https://sketchfab.com/3d-models/luxury-pen-11c3a825d8cd4c16ab2edc3f5613fd84)
-- License: **CC-BY-4.0** ([Creative Commons Attribution 4.0 International](http://creativecommons.org/licenses/by/4.0/))
+- **"Paper Tablet"** (`public/models/paper-tablet.glb`) by **NameSsis** ([Sketchfab profile](https://sketchfab.com/NameSsis)) — Source: [Paper Tablet on Sketchfab](https://sketchfab.com/3d-models/paper-tablet-f2b7978367164eb38167dd4832978288) — License: **CC-BY-4.0** ([Creative Commons Attribution 4.0 International](http://creativecommons.org/licenses/by/4.0/))
+- **"Luxury Pen"** (`public/models/fountain-pen.glb`) by **dylanheyes** ([Sketchfab profile](https://sketchfab.com/dylanheyes)) — Source: [Luxury Pen on Sketchfab](https://sketchfab.com/3d-models/luxury-pen-11c3a825d8cd4c16ab2edc3f5613fd84) — License: **CC-BY-4.0** ([Creative Commons Attribution 4.0 International](http://creativecommons.org/licenses/by/4.0/))

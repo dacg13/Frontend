@@ -648,19 +648,168 @@ svg {
   stroke-linejoin: round;
 }
 
-/* 3D Fountain Pen WebGL Overlay */
-.pen-3d-canvas-host {
+/* 3D Clipboard (z:10) + HTML/SVG Overlay (z:11) + 3D Fountain Pen (z:12) */
+.pen-3d-canvas-host-group {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  z-index: 12;
   overflow: hidden;
 }
 
-.pen-3d-canvas-host canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
+/* Synced Paper Vector & Scanning Overlay (locked 1:1 to 3D clipboard paper plane) */
+.rx-paper-overlay {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 372px;
+  height: 532px;
+  z-index: 11;
+  pointer-events: none;
+  transform-style: preserve-3d;
+  will-change: transform, opacity;
+  opacity: 0;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+.rx-paper-smooth-veil {
+  position: absolute;
+  inset: 12% 4% 4%;
+  border-radius: 4px;
+  background: linear-gradient(165deg, rgba(248, 245, 237, 0.94) 0%, rgba(238, 232, 218, 0.94) 100%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.rx-overlay-head {
+  position: absolute;
+  top: 15.5%;
+  left: 8%;
+  right: 8%;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(24, 37, 56, 0.22);
+  mix-blend-mode: multiply;
+}
+
+.rx-overlay-head .rx-clinic-name {
+  font-size: 8.5px;
+  letter-spacing: 0.08em;
+}
+
+.rx-overlay-head .rx-clinic-sub {
+  font-size: 7.5px;
+}
+
+.rx-overlay-head .rx-symbol {
+  font-size: 27px;
+}
+
+.rx-overlay-ruled {
+  position: absolute;
+  top: 52%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 84%;
+  aspect-ratio: 480 / 195;
+  mix-blend-mode: multiply;
+}
+
+/* Restrained Document Scanning Frame & OCR Bounding Boxes */
+.scan-doc-frame {
+  position: absolute;
+  inset: 13% 5% 8%;
+  border: 1px solid rgba(93, 115, 96, 0.28);
+  border-radius: 4px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.scan-corner {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  border-color: var(--sage);
+  border-style: solid;
+}
+
+.scan-corner--tl { top: 0; left: 0; border-width: 1.5px 0 0 1.5px; }
+.scan-corner--tr { top: 0; right: 0; border-width: 1.5px 1.5px 0 0; }
+.scan-corner--bl { bottom: 0; left: 0; border-width: 0 0 1.5px 1.5px; }
+.scan-corner--br { bottom: 0; right: 0; border-width: 0 1.5px 1.5px 0; }
+
+.scan-doc-beam {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent 0%, rgba(93, 115, 96, 0.65) 18%, var(--sage) 50%, rgba(93, 115, 96, 0.65) 82%, transparent 100%);
+  box-shadow: 0 4px 14px rgba(93, 115, 96, 0.24);
+}
+
+.ocr-box {
+  position: absolute;
+  left: -2%;
+  border: 1px solid rgba(93, 115, 96, 0.45);
+  background-color: rgba(93, 115, 96, 0.07);
+  border-radius: 3px;
+  pointer-events: none;
+}
+
+.ocr-box--1 { top: 0%; width: 70%; height: 24%; }
+.ocr-box--2 { top: 32%; width: 76%; height: 21%; }
+.ocr-box--3 { top: 57%; width: 46%; height: 21%; }
+
+.ocr-tag {
+  position: absolute;
+  left: 4px;
+  top: -14px;
+  padding: 1px 5px;
+  border-radius: 2px;
+  background-color: var(--sage);
+  color: var(--ivory-light);
+  font-size: 8px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.ocr-box--3 .ocr-tag {
+  top: auto;
+  bottom: -14px;
+}
+
+.scan-status-pill {
+  position: absolute;
+  right: 6%;
+  bottom: 2.5%;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: 3px;
+  background-color: var(--charcoal);
+  color: var(--ivory-light);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.scan-status-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background-color: var(--sage-light);
+}
+
+.scan-status-pct {
+  color: var(--sage-light);
+  font-variant-numeric: tabular-nums;
 }
 
 .rx-scan-beam {
@@ -684,7 +833,7 @@ svg {
   align-items: center;
   justify-content: center;
   padding: 74px 24px 48px;
-  z-index: 10;
+  z-index: 13;
   pointer-events: none;
   opacity: 0;
   will-change: transform, opacity;
@@ -702,7 +851,7 @@ svg {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  z-index: 11;
+  z-index: 14;
   pointer-events: none;
 }
 

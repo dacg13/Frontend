@@ -1,19 +1,19 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowDown } from 'lucide-react';
 import { PRESCRIPTION_VIDEO_URL } from '../config/media';
 import { DEMO_PRESCRIPTIONS } from '../data/picmedData';
 import { DigitalPrescriptionCard } from './DigitalPrescriptionCard';
-import { FountainPen3D } from './FountainPen3D';
+import { ClipboardAndPen3D } from './ClipboardAndPen3D';
 
 gsap.registerPlugin(ScrollTrigger);
 
 const STAGES = [
   { id: 'paper', label: '01 Paper' },
-  { id: 'ink', label: '02 Ink' },
-  { id: 'exit', label: '03 Exit' },
-  { id: 'parse', label: '04 Structure' },
+  { id: 'pen', label: '02 Pen' },
+  { id: 'ink', label: '03 Ink' },
+  { id: 'scan', label: '04 Scan' },
   { id: 'card', label: '05 Clarity' },
 ];
 
@@ -30,22 +30,24 @@ export function HeroTransformation() {
   const ch2Ref = useRef(null);
   const ch3Ref = useRef(null);
   const ch4TitleRef = useRef(null);
-  const paperStageRef = useRef(null);
-  const paperSheetRef = useRef(null);
-  const paperTopRef = useRef(null);
-  const ruledLinesRef = useRef(null);
+  const overlayRef = useRef(null);
+  const paperSurfaceSmoothRef = useRef(null);
   const svgRef = useRef(null);
+  const scanFrameRef = useRef(null);
   const scanBeamRef = useRef(null);
+  const scanStatusRef = useRef(null);
+  const scanPctRef = useRef(null);
+  const ocrBoxesRef = useRef([]);
   const cardRevealRef = useRef(null);
   const strokesRef = useRef([]);
-  const penStateRef = useRef({
-    screenX: -360,
-    screenY: 140,
-    worldZ: -2.8,
-    rotX: 0.78,
-    rotY: 1.5,
-    rotZ: 0.95,
-    opacity: 0,
+
+  // Shared real-time 3D scene state (read inside Three.js RAF with zero React re-renders)
+  const sceneStateRef = useRef({
+    pointerWeight: 0,
+    floatWeight: 0,
+    dragAllowed: false,
+    clip: { x: -7.5, y: 0.4, z: -3.2, rx: 0.25, ry: 0.58, rz: -0.22, opacity: 0 },
+    pen: { attached: false, x: 7.5, y: 1.4, z: 2.2, rx: 0.6, ry: -1.4, rz: -1.1, u: 0, v: 0, lift: 0, opacity: 0 },
   });
 
   const [videoReady, setVideoReady] = useState(false);
@@ -60,6 +62,12 @@ export function HeroTransformation() {
   const useVideo = Boolean(PRESCRIPTION_VIDEO_URL) && !videoFailed;
   const heroPrescription = DEMO_PRESCRIPTIONS[0];
 
+  const handlePaperMetrics = useCallback(({ widthPx, heightPx }) => {
+    if (!overlayRef.current) return;
+    overlayRef.current.style.width = `${widthPx.toFixed(1)}px`;
+    overlayRef.current.style.height = `${heightPx.toFixed(1)}px`;
+  }, []);
+
   useEffect(() => {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
     setReducedMotion(mq.matches);
@@ -68,14 +76,13 @@ export function HeroTransformation() {
     return () => mq.removeEventListener('change', onChange);
   }, []);
 
-  // 1. Cinematic Opening Reveal & Subtle Ambient Depth (one-time mount choreography)
+  // 1. Cinematic Opening Reveal
   useEffect(() => {
     if (reducedMotion) return undefined;
 
     const ctx = gsap.context(() => {
       const opening = gsap.timeline({ defaults: { ease: 'power3.out' } });
 
-      // Oversized PICMED typography reveal (clip + gentle lift)
       opening.fromTo(
         giantTitleRef.current,
         { clipPath: 'inset(0% 0% 100% 0%)', y: 26, opacity: 0 },
@@ -83,25 +90,13 @@ export function HeroTransformation() {
         0.06
       );
 
-      // Prescription paper emerges gradually with realistic 3D depth
-      if (paperStageRef.current) {
-        opening.fromTo(
-          paperStageRef.current,
-          { y: 38, scale: 0.94, opacity: 0, rotateX: 8 },
-          { y: 0, scale: 1, opacity: 1, rotateX: 0, duration: 1.05, clearProps: 'transform' },
-          0.18
-        );
-      }
-
-      // Staggered supporting text and scroll cue
       opening.fromTo(
         [microCaptionRef.current, keepScrollingRef.current].filter(Boolean),
         { y: 14, opacity: 0 },
         { y: 0, opacity: 1, duration: 0.72, stagger: 0.14 },
-        0.38
+        0.34
       );
 
-      // Extremely subtle ambient depth breathing on the vignette
       if (vignetteRef.current) {
         gsap.to(vignetteRef.current, {
           scale: 1.045,
@@ -117,7 +112,7 @@ export function HeroTransformation() {
     return () => ctx.revert();
   }, [reducedMotion]);
 
-  // 2. Main Pinned GSAP ScrollTrigger Storytelling Sequence
+  // 2. Unified Two-Object 3D Storytelling ScrollTrigger Timeline
   useEffect(() => {
     if (reducedMotion) {
       setActiveStage(4);
@@ -137,7 +132,7 @@ export function HeroTransformation() {
         },
         (context) => {
           const { isDesktop } = context.conditions;
-          const scrollEnd = isDesktop ? '+=340%' : '+=210%';
+          const scrollEnd = isDesktop ? '+=420%' : '+=260%';
 
           const strokePaths = strokesRef.current.filter(Boolean);
           strokePaths.forEach((pathEl) => {
@@ -149,12 +144,20 @@ export function HeroTransformation() {
           gsap.set(ch2Ref.current, { opacity: 0, y: 28 });
           gsap.set(ch3Ref.current, { opacity: 0, y: 28 });
           gsap.set(ch4TitleRef.current, { opacity: 0, y: 36 });
-          gsap.set(cardRevealRef.current, { opacity: 0, scale: 0.97, y: 0 });
-          if (progressBarRef.current) {
-            gsap.set(progressBarRef.current, { scaleX: 0 });
+          gsap.set(cardRevealRef.current, { opacity: 0, scaleX: isDesktop ? 0.68 : 0.9, scaleY: 0.92, y: 0 });
+          if (progressBarRef.current) gsap.set(progressBarRef.current, { scaleX: 0 });
+
+          // Reset scan UI elements
+          const ocrBoxes = ocrBoxesRef.current.filter(Boolean);
+          gsap.set(scanFrameRef.current, { opacity: 0, scale: 0.98 });
+          gsap.set(scanBeamRef.current, { top: '0%', opacity: 0 });
+          gsap.set(scanStatusRef.current, { opacity: 0, y: 6 });
+          gsap.set(ocrBoxes, { opacity: 0, scale: 0.97 });
+          if (paperSurfaceSmoothRef.current) {
+            gsap.set(paperSurfaceSmoothRef.current, { opacity: 0 });
           }
 
-          // Prepare staggered card sub-elements for continuous paper-to-digital emergence
+          // Prepare staggered digital card elements
           const cardEl = cardRevealRef.current;
           const cardTop = cardEl?.querySelector('.rx-anim-top');
           const cardHead = cardEl?.querySelector('.rx-anim-head');
@@ -166,28 +169,15 @@ export function HeroTransformation() {
             opacity: 0,
             y: 12,
           });
-          if (cardSlots.length) {
-            gsap.set(cardSlots, { scale: 0.97 });
-          }
+          if (cardSlots.length) gsap.set(cardSlots, { scale: 0.97 });
 
           if (!useVideo) {
-            gsap.set(paperStageRef.current, {
-              opacity: 1,
-              scale: isDesktop ? 1 : 0.96,
-              rotation: -1.2,
-              y: 0,
-            });
-            gsap.set(paperSheetRef.current, { borderRadius: '5px' });
-            gsap.set([paperTopRef.current, ruledLinesRef.current], { opacity: 1 });
-            gsap.set(scanBeamRef.current, { top: '0%', opacity: 0 });
-            penStateRef.current = {
-              screenX: -360,
-              screenY: window.innerHeight * 0.16,
-              worldZ: -2.8,
-              rotX: 0.78,
-              rotY: 1.5,
-              rotZ: 0.95,
-              opacity: 0,
+            sceneStateRef.current = {
+              pointerWeight: 0,
+              floatWeight: 0,
+              dragAllowed: false,
+              clip: { x: -7.2, y: 0.35, z: -3.2, rx: 0.24, ry: 0.58, rz: -0.22, opacity: 0 },
+              pen: { attached: false, x: 7.5, y: 1.4, z: 2.2, rx: 0.6, ry: -1.4, rz: -1.1, u: 0, v: 0, lift: 0, opacity: 0 },
             };
           }
 
@@ -211,103 +201,174 @@ export function HeroTransformation() {
               invalidateOnRefresh: true,
               onUpdate: (self) => {
                 const p = self.progress;
-                if (progressBarRef.current) {
-                  gsap.set(progressBarRef.current, { scaleX: p });
-                }
+                if (progressBarRef.current) gsap.set(progressBarRef.current, { scaleX: p });
 
-                if (p < 0.16) setActiveStage(0);
-                else if (p < 0.54) setActiveStage(1);
-                else if (p < 0.68) setActiveStage(2);
-                else if (p < 0.84) setActiveStage(3);
+                if (p < 0.22) setActiveStage(0);
+                else if (p < 0.32) setActiveStage(1);
+                else if (p < 0.65) setActiveStage(2);
+                else if (p < 0.82) setActiveStage(3);
                 else setActiveStage(4);
 
                 if (useVideo && videoRef.current && videoReady && videoRef.current.duration) {
                   const videoProgress = Math.min(1, Math.max(0, p / 0.84));
                   targetVideoTime = videoProgress * videoRef.current.duration;
-                  if (!rafId) {
-                    rafId = requestAnimationFrame(syncVideoFrame);
-                  }
+                  if (!rafId) rafId = requestAnimationFrame(syncVideoFrame);
                 }
               },
             },
           });
 
-          // Chapter overlays smoothly cross-fade with scroll storytelling
-          tl.to(introRef.current, { opacity: 0, y: -36, duration: 0.14, ease: 'power2.in' }, 0.06)
-            .to(ch2Ref.current, { opacity: 1, y: 0, duration: 0.12, ease: 'power2.out' }, 0.18)
-            .to(ch2Ref.current, { opacity: 0, y: -24, duration: 0.1, ease: 'power2.in' }, 0.46)
-            .to(ch3Ref.current, { opacity: 1, y: 0, duration: 0.12, ease: 'power2.out' }, 0.54)
-            .to(ch3Ref.current, { opacity: 0, y: -24, duration: 0.09, ease: 'power2.in' }, 0.76)
-            .to(ch4TitleRef.current, { opacity: 1, y: 0, duration: 0.16, ease: 'power2.out' }, 0.80);
+          // Editorial chapter text cross-fades
+          tl.to(introRef.current, { opacity: 0, y: -36, duration: 0.1, ease: 'power2.in' }, 0.06)
+            .to(ch2Ref.current, { opacity: 1, y: 0, duration: 0.1, ease: 'power2.out' }, 0.24)
+            .to(ch2Ref.current, { opacity: 0, y: -24, duration: 0.09, ease: 'power2.in' }, 0.54)
+            .to(ch3Ref.current, { opacity: 1, y: 0, duration: 0.1, ease: 'power2.out' }, 0.63)
+            .to(ch3Ref.current, { opacity: 0, y: -24, duration: 0.08, ease: 'power2.in' }, 0.80)
+            .to(ch4TitleRef.current, { opacity: 1, y: 0, duration: 0.14, ease: 'power2.out' }, 0.84);
 
           if (useVideo) {
             tl.to('.hero-video-shell', { scale: 0.94, opacity: 0.1, duration: 0.18, ease: 'power2.inOut' }, 0.80)
-              .to(cardRevealRef.current, { opacity: 1, scale: 1, y: 0, duration: 0.16, ease: 'power2.out' }, 0.81);
+              .to(cardRevealRef.current, { opacity: 1, scale: 1, y: 0, duration: 0.16, ease: 'power2.out' }, 0.82);
           } else {
-            // Convert SVG viewBox coordinate (0..480, 0..195) to exact viewport pixel (screenX, screenY)
-            const getScreenPoint = (pathEl, progress) => {
-              if (!pathEl || !svgRef.current) return { x: window.innerWidth * 0.4, y: window.innerHeight * 0.45, dx: 1, dy: 0 };
+            // Helper: sample SVG path UV (0..1, 0..1) + tangent
+            const getPathUV = (pathEl, progress) => {
+              if (!pathEl) return { u: 0, v: 0, dx: 1, dy: 0 };
               const len = pathEl.getTotalLength();
               const dist = Math.min(1, Math.max(0, progress)) * len;
               const pt = pathEl.getPointAtLength(dist);
               const ptAhead = pathEl.getPointAtLength(Math.min(len, dist + 3.5));
-              const rect = svgRef.current.getBoundingClientRect();
               return {
-                x: rect.left + (pt.x / 480) * rect.width,
-                y: rect.top + (pt.y / 195) * rect.height,
+                u: pt.x / 480,
+                v: pt.y / 195,
                 dx: ptAhead.x - pt.x,
                 dy: ptAhead.y - pt.y,
               };
             };
 
-            const writeRotX = 0.44;
-            const writeRotY = 0.24;
-            const writeRotZ = -0.58;
+            const writeRotX = 0.42;
+            const writeRotY = -0.22;
+            const writeRotZ = -0.54;
 
-            // Paper straightens gently & 3D pen flies diagonally in from off-screen left into writing position
-            tl.to(paperStageRef.current, { rotation: 0, scale: isDesktop ? 1.03 : 1, duration: 0.12, ease: 'power1.out' }, 0.08);
-
-            const enterProxy = { t: 0 };
+            // ---------------------------------------------------------
+            // PHASE 1 (0% -> 12%): Clipboard enters diagonally from LEFT
+            // ---------------------------------------------------------
+            const clipEnter = { t: 0 };
             tl.to(
-              enterProxy,
+              clipEnter,
               {
                 t: 1,
                 duration: 0.12,
                 ease: 'power3.out',
                 onUpdate: () => {
-                  const first = getScreenPoint(strokePaths[0], 0);
-                  const e = enterProxy.t;
+                  const e = clipEnter.t;
                   const inv = 1 - e;
-                  const startX = -360;
-                  const startY = window.innerHeight * 0.14;
-                  const zArc = -2.8 * Math.pow(inv, 1.5) + Math.sin(e * Math.PI) * 0.75;
-                  penStateRef.current = {
-                    screenX: startX * inv + first.x * e,
-                    screenY: startY * inv + first.y * e - Math.sin(e * Math.PI) * 48,
-                    worldZ: zArc,
-                    rotX: 0.78 * inv + writeRotX * e,
-                    rotY: 1.5 * inv + writeRotY * e,
-                    rotZ: 0.95 * inv + writeRotZ * e,
-                    opacity: Math.min(1, e * 3.0),
+                  sceneStateRef.current.clip = {
+                    x: -6.8 * inv,
+                    y: 0.45 * inv - Math.sin(e * Math.PI) * 0.12,
+                    z: -3.4 * Math.pow(inv, 1.4),
+                    rx: 0.24 * inv,
+                    ry: 0.56 * inv,
+                    rz: -0.22 * inv + 0.025 * e,
+                    opacity: Math.min(1, e * 2.8),
+                  };
+                  sceneStateRef.current.pointerWeight = 0;
+                  sceneStateRef.current.floatWeight = 0;
+                  sceneStateRef.current.dragAllowed = false;
+                },
+              },
+              0.0
+            );
+
+            // ---------------------------------------------------------
+            // PHASE 2 (12% -> 22%): Clipboard settles & responds to pointer
+            // ---------------------------------------------------------
+            const clipSettle = { t: 0 };
+            tl.to(
+              clipSettle,
+              {
+                t: 1,
+                duration: 0.1,
+                ease: 'sine.inOut',
+                onUpdate: () => {
+                  const s = clipSettle.t;
+                  const mobileScrollTilt = !isDesktop ? Math.sin(s * Math.PI) * 0.08 : 0;
+                  sceneStateRef.current.clip = {
+                    x: 0,
+                    y: 0,
+                    z: 0,
+                    rx: mobileScrollTilt,
+                    ry: mobileScrollTilt * 0.6,
+                    rz: 0.025 * (1 - s),
+                    opacity: 1,
+                  };
+                  sceneStateRef.current.pointerWeight = 1;
+                  sceneStateRef.current.floatWeight = 1;
+                  sceneStateRef.current.dragAllowed = true;
+                },
+              },
+              0.12
+            );
+
+            // ---------------------------------------------------------
+            // PHASE 3 (22% -> 32%): Fountain pen enters from RIGHT side
+            // ---------------------------------------------------------
+            const penEnter = { t: 0 };
+            tl.to(
+              penEnter,
+              {
+                t: 1,
+                duration: 0.1,
+                ease: 'power3.out',
+                onUpdate: () => {
+                  const e = penEnter.t;
+                  const inv = 1 - e;
+                  const first = getPathUV(strokePaths[0], 0);
+                  // Target local point on settled clipboard front plane
+                  // Taper pointer tilt down gently as pen arrives to write
+                  sceneStateRef.current.pointerWeight = Math.max(0.25, inv);
+                  sceneStateRef.current.floatWeight = inv * 0.5;
+                  sceneStateRef.current.dragAllowed = false;
+
+                  // Smoothly approach Line 1 start from off-screen right
+                  const targetScaleX = isDesktop ? 2.15 : 1.25;
+                  const endX = (first.u - 0.5) * targetScaleX;
+                  const endY = (0.5 - first.v) * (targetScaleX * (195 / 480)) - 0.08;
+                  const startX = 6.2;
+                  const startY = 1.65;
+
+                  sceneStateRef.current.pen = {
+                    attached: e > 0.94,
+                    x: startX * inv + endX * e,
+                    y: startY * inv + endY * e + Math.sin(e * Math.PI) * 0.35,
+                    z: 3.2 * Math.pow(inv, 1.5) + 0.14,
+                    rx: -0.45 * inv + writeRotX * e,
+                    ry: -1.45 * inv + writeRotY * e,
+                    rz: -1.35 * inv + writeRotZ * e,
+                    u: first.u,
+                    v: first.v,
+                    lift: 0.18 * inv,
+                    opacity: Math.min(1, e * 2.8),
                   };
                 },
               },
-              0.09
+              0.22
             );
 
-            // Lock 3D nib tip to each existing SVG handwriting stroke path (timings preserved)
+            // ---------------------------------------------------------
+            // PHASE 4 (32% -> 58%): Synchronized 3D Pen Writing on Clipboard
+            // ---------------------------------------------------------
             const lineSegments = [
-              { idx: 0, start: 0.21, dur: 0.13 },
-              { idx: 1, start: 0.35, dur: 0.13 },
-              { idx: 2, start: 0.49, dur: 0.09 },
-              { idx: 3, start: 0.59, dur: 0.07 },
+              { idx: 0, start: 0.32, dur: 0.068 },
+              { idx: 1, start: 0.398, dur: 0.068 },
+              { idx: 2, start: 0.476, dur: 0.048 },
+              { idx: 3, start: 0.534, dur: 0.044 },
             ];
 
             lineSegments.forEach(({ idx, start, dur }, segPos) => {
               const pathEl = strokePaths[idx];
               if (!pathEl) return;
 
-              // Lift pen slightly between lines, reposition cleanly, and touch down again
+              // Natural nib lift + pause between lines
               if (segPos > 0) {
                 const prevPath = strokePaths[lineSegments[segPos - 1].idx];
                 const hopProxy = { t: 0 };
@@ -315,30 +376,34 @@ export function HeroTransformation() {
                   hopProxy,
                   {
                     t: 1,
-                    duration: 0.015,
+                    duration: 0.01,
                     ease: 'sine.inOut',
                     onUpdate: () => {
-                      const prevEnd = getScreenPoint(prevPath, 1);
-                      const nextStart = getScreenPoint(pathEl, 0);
+                      const prevEnd = getPathUV(prevPath, 1);
+                      const nextStart = getPathUV(pathEl, 0);
                       const h = hopProxy.t;
-                      const lift = Math.sin(h * Math.PI) * 0.48;
-                      penStateRef.current = {
-                        screenX: prevEnd.x + (nextStart.x - prevEnd.x) * h,
-                        screenY: prevEnd.y + (nextStart.y - prevEnd.y) * h,
-                        worldZ: lift,
-                        rotX: writeRotX + lift * 0.16,
-                        rotY: writeRotY,
-                        rotZ: writeRotZ - lift * 0.1,
+                      const lift = Math.sin(h * Math.PI) * 0.38;
+                      sceneStateRef.current.pen = {
+                        attached: true,
+                        x: 0,
+                        y: 0,
+                        z: 0,
+                        u: prevEnd.u + (nextStart.u - prevEnd.u) * h,
+                        v: prevEnd.v + (nextStart.v - prevEnd.v) * h,
+                        lift,
+                        rx: writeRotX + lift * 0.15,
+                        ry: writeRotY,
+                        rz: writeRotZ - lift * 0.1,
                         opacity: 1,
                       };
                     },
                   },
-                  start - 0.015
+                  start - 0.01
                 );
               }
 
               const strokeProxy = { t: 0 };
-              tl.to(pathEl, { opacity: 1, duration: 0.003 }, start - 0.002)
+              tl.to(pathEl, { opacity: 1, duration: 0.002 }, start - 0.001)
                 .to(pathEl, { strokeDashoffset: 0, duration: dur, ease: 'none' }, start)
                 .to(
                   strokeProxy,
@@ -347,17 +412,22 @@ export function HeroTransformation() {
                     duration: dur,
                     ease: 'none',
                     onUpdate: () => {
-                      const pt = getScreenPoint(pathEl, strokeProxy.t);
-                      const angle = Math.atan2(pt.dy, pt.dx);
+                      const uv = getPathUV(pathEl, strokeProxy.t);
+                      const angle = Math.atan2(uv.dy, uv.dx);
                       const tangentTilt = Math.max(-0.14, Math.min(0.14, angle * 0.08));
                       const microWave = Math.sin(strokeProxy.t * Math.PI * 10);
-                      penStateRef.current = {
-                        screenX: pt.x,
-                        screenY: pt.y,
-                        worldZ: 0,
-                        rotX: writeRotX + Math.cos(strokeProxy.t * Math.PI * 8) * 0.04,
-                        rotY: writeRotY + microWave * 0.07,
-                        rotZ: writeRotZ + tangentTilt + microWave * 0.03,
+                      sceneStateRef.current.pointerWeight = 0.25;
+                      sceneStateRef.current.pen = {
+                        attached: true,
+                        x: 0,
+                        y: 0,
+                        z: 0,
+                        u: uv.u,
+                        v: uv.v,
+                        lift: 0,
+                        rx: writeRotX + Math.cos(strokeProxy.t * Math.PI * 8) * 0.04,
+                        ry: writeRotY + microWave * 0.07,
+                        rz: writeRotZ + tangentTilt + microWave * 0.03,
                         opacity: 1,
                       };
                     },
@@ -366,124 +436,188 @@ export function HeroTransformation() {
                 );
             });
 
-            // Dramatic 3D Exit: Lift -> Brief Pause -> Reveal Gold Nib & Body -> Foreground Z-Axis Fly-By out Right Edge
-            const exitProxy = { t: 0 };
+            // ---------------------------------------------------------
+            // PHASE 5 (58% -> 65%): Pen Lifts & Flies Out Towards Viewer
+            // ---------------------------------------------------------
+            const penExit = { t: 0 };
             tl.to(
-              exitProxy,
+              penExit,
               {
                 t: 1,
-                duration: 0.135,
+                duration: 0.07,
                 ease: 'none',
                 onUpdate: () => {
-                  const last = getScreenPoint(strokePaths[strokePaths.length - 1], 1);
-                  const p = exitProxy.t;
-                  const vw = window.innerWidth;
-                  const vh = window.innerHeight;
+                  const p = penExit.t;
+                  const last = getPathUV(strokePaths[strokePaths.length - 1], 1);
+                  const targetScaleX = isDesktop ? 2.15 : 1.25;
+                  const baseX = (last.u - 0.5) * targetScaleX;
+                  const baseY = (0.5 - last.v) * (targetScaleX * (195 / 480)) - 0.08;
 
-                  if (p < 0.16) {
-                    const k = p / 0.16;
-                    const liftEase = 1 - Math.pow(1 - k, 2);
-                    penStateRef.current = {
-                      screenX: last.x + 12 * liftEase,
-                      screenY: last.y - 18 * liftEase,
-                      worldZ: 0.68 * liftEase,
-                      rotX: writeRotX + 0.16 * liftEase,
-                      rotY: writeRotY - 0.16 * liftEase,
-                      rotZ: writeRotZ + 0.08 * liftEase,
+                  if (p < 0.2) {
+                    // Lift nib naturally
+                    const k = p / 0.2;
+                    const lift = 0.55 * (1 - Math.pow(1 - k, 2));
+                    sceneStateRef.current.pen = {
+                      attached: true,
+                      x: 0,
+                      y: 0,
+                      z: 0,
+                      u: last.u,
+                      v: last.v,
+                      lift,
+                      rx: writeRotX + 0.16 * k,
+                      ry: writeRotY - 0.2 * k,
+                      rz: writeRotZ + 0.1 * k,
                       opacity: 1,
                     };
-                  } else if (p < 0.25) {
-                    penStateRef.current = {
-                      screenX: last.x + 12,
-                      screenY: last.y - 18,
-                      worldZ: 0.68,
-                      rotX: writeRotX + 0.16,
-                      rotY: writeRotY - 0.16,
-                      rotZ: writeRotZ + 0.08,
-                      opacity: 1,
-                    };
-                  } else if (p < 0.52) {
-                    const k = (p - 0.25) / 0.27;
-                    const ease = k * k * (3 - 2 * k);
-                    penStateRef.current = {
-                      screenX: last.x + 12 + (vw * 0.14) * ease,
-                      screenY: last.y - 18 - 10 * ease,
-                      worldZ: 0.68 + 1.85 * ease,
-                      rotX: (writeRotX + 0.16) + 0.42 * ease,
-                      rotY: (writeRotY - 0.16) - 0.92 * ease,
-                      rotZ: (writeRotZ + 0.08) + 0.36 * ease,
+                  } else if (p < 0.34) {
+                    // Brief poised pause & subtle flourish
+                    const k = (p - 0.2) / 0.14;
+                    sceneStateRef.current.pen = {
+                      attached: false,
+                      x: baseX + 0.18 * k,
+                      y: baseY + 0.1 * k,
+                      z: 0.68 + 0.6 * k,
+                      rx: writeRotX + 0.16 + 0.32 * k,
+                      ry: writeRotY - 0.2 - 0.72 * k,
+                      rz: writeRotZ + 0.1 + 0.3 * k,
+                      u: last.u,
+                      v: last.v,
+                      lift: 0,
                       opacity: 1,
                     };
                   } else {
-                    const k = (p - 0.52) / 0.48;
-                    const accel = Math.pow(k, 1.9);
-                    const startX = last.x + 12 + vw * 0.14;
-                    const targetOutX = vw + 440;
-                    penStateRef.current = {
-                      screenX: startX + (targetOutX - startX) * accel,
-                      screenY: last.y - 28 + (vh * 0.16) * accel,
-                      worldZ: 2.53 + 5.9 * accel,
-                      rotX: 1.02 + 0.45 * accel,
-                      rotY: -0.84 - 0.85 * accel,
-                      rotZ: -0.14 + 0.48 * accel,
+                    // Dramatic Z-axis fly-by out right foreground
+                    const k = (p - 0.34) / 0.66;
+                    const accel = Math.pow(k, 1.85);
+                    sceneStateRef.current.pen = {
+                      attached: false,
+                      x: baseX + 0.18 + 5.8 * accel,
+                      y: baseY + 0.1 - 0.9 * accel,
+                      z: 1.28 + 7.2 * accel,
+                      rx: 0.9 + 0.45 * accel,
+                      ry: -0.68 - 0.9 * accel,
+                      rz: -0.14 + 0.48 * accel,
+                      u: last.u,
+                      v: last.v,
+                      lift: 0,
                       opacity: k > 0.92 ? Math.max(0, 1 - (k - 0.92) / 0.08) : 1,
                     };
                   }
                 },
               },
-              0.665
+              0.58
             );
 
-            // Stage 4: Continuous Physical Paper -> Digital Card Morph
-            // 1) Sage scan sweeps down as handwritten strokes gently dissolve
-            tl.to(scanBeamRef.current, { opacity: 1, duration: 0.025 }, 0.715)
-              .to(scanBeamRef.current, { top: '100%', duration: 0.11, ease: 'power1.inOut' }, 0.725)
-              .to(scanBeamRef.current, { opacity: 0, duration: 0.03 }, 0.825)
+            // ---------------------------------------------------------
+            // PHASE 6 (65% -> 82%): Interactive Document Scanning Sequence
+            // ---------------------------------------------------------
+            const scanPctProxy = { pct: 0 };
+            tl.to(scanFrameRef.current, { opacity: 1, scale: 1, duration: 0.03, ease: 'power2.out' }, 0.65)
+              .to(scanStatusRef.current, { opacity: 1, y: 0, duration: 0.03, ease: 'power2.out' }, 0.655)
+              .to(scanBeamRef.current, { opacity: 1, duration: 0.02 }, 0.665)
+              .to(scanBeamRef.current, { top: '96%', duration: 0.125, ease: 'none' }, 0.675)
+              .to(
+                scanPctProxy,
+                {
+                  pct: 100,
+                  duration: 0.125,
+                  ease: 'none',
+                  onUpdate: () => {
+                    if (scanPctRef.current) {
+                      scanPctRef.current.textContent = `${Math.round(scanPctProxy.pct)}%`;
+                    }
+                  },
+                },
+                0.675
+              )
+              .to(scanBeamRef.current, { opacity: 0, duration: 0.02 }, 0.80);
+
+            // Brief OCR recognition highlights as beam passes each line
+            ocrBoxes.forEach((boxEl, i) => {
+              const boxAt = 0.695 + i * 0.024;
+              tl.to(boxEl, { opacity: 1, scale: 1, duration: 0.018, ease: 'power2.out' }, boxAt)
+                .to(boxEl, { opacity: 0.35, duration: 0.025, ease: 'power1.out' }, boxAt + 0.055);
+            });
+
+            // Restrained pointer responsiveness during scanning
+            const scanClipState = { t: 0 };
+            tl.to(
+              scanClipState,
+              {
+                t: 1,
+                duration: 0.17,
+                onUpdate: () => {
+                  sceneStateRef.current.pointerWeight = 0.55;
+                  sceneStateRef.current.floatWeight = 0.4;
+                },
+              },
+              0.65
+            );
+
+            // ---------------------------------------------------------
+            // PHASE 7 (82% -> 100%): Paper-to-Digital Card Transformation
+            // ---------------------------------------------------------
+            const morphClip = { t: 0 };
+            tl.to(
+              [scanFrameRef.current, scanStatusRef.current, ...ocrBoxes],
+              { opacity: 0, duration: 0.035, ease: 'power1.in' },
+              0.815
+            )
               .to(
                 strokePaths,
-                { opacity: 0, filter: 'blur(2.5px)', duration: 0.065, stagger: 0.008, ease: 'power1.in' },
-                0.735
+                { opacity: 0, filter: 'blur(2.5px)', duration: 0.05, stagger: 0.006, ease: 'power1.in' },
+                0.82
               )
-              // 2) Paper lifts subtly, straightens proportions, cleans edges & morphs border-radius toward card shape
               .to(
-                paperStageRef.current,
-                { scale: isDesktop ? 0.95 : 0.96, y: -4, duration: 0.09, ease: 'power2.inOut' },
-                0.76
+                paperSurfaceSmoothRef.current,
+                { opacity: 1, duration: 0.055, ease: 'power2.inOut' },
+                0.825
               )
-              .to(paperSheetRef.current, { borderRadius: '10px', duration: 0.08, ease: 'power2.inOut' }, 0.77)
-              .to([paperTopRef.current, ruledLinesRef.current], { opacity: 0, duration: 0.06, ease: 'power1.in' }, 0.775)
-              .to(paperStageRef.current, { opacity: 0, duration: 0.06, ease: 'power2.out' }, 0.825)
-              // 3) Digital prescription card frame emerges from the exact same center position
-              .to(cardRevealRef.current, { opacity: 1, scale: 1, y: 0, duration: 0.09, ease: 'power2.out' }, 0.805);
+              .to(
+                morphClip,
+                {
+                  t: 1,
+                  duration: 0.06,
+                  ease: 'power2.inOut',
+                  onUpdate: () => {
+                    const m = morphClip.t;
+                    sceneStateRef.current.pointerWeight = 0;
+                    sceneStateRef.current.floatWeight = 0;
+                    sceneStateRef.current.clip = {
+                      x: 0,
+                      y: -0.06 * m,
+                      z: -1.4 * m,
+                      rx: 0,
+                      ry: 0,
+                      rz: 0,
+                      opacity: Math.max(0, 1 - m * 1.15),
+                    };
+                  },
+                },
+                0.825
+              )
+              .to(cardRevealRef.current, { opacity: 1, scaleX: 1, scaleY: 1, y: 0, duration: 0.06, ease: 'power3.out' }, 0.855);
           }
 
-          // 4) Sequenced inner reveal of digital card interface (shared across video & paper morph)
-          if (cardTop) {
-            tl.to(cardTop, { opacity: 1, y: 0, duration: 0.045, ease: 'power2.out' }, 0.835);
-          }
-          if (cardHead) {
-            // Medicine name appears first
-            tl.to(cardHead, { opacity: 1, y: 0, duration: 0.055, ease: 'power3.out' }, 0.845);
-          }
+          // Sequenced React digital schedule reveal inside card (86% -> 100%)
+          if (cardTop) tl.to(cardTop, { opacity: 1, y: 0, duration: 0.035, ease: 'power2.out' }, 0.865);
+          if (cardHead) tl.to(cardHead, { opacity: 1, y: 0, duration: 0.045, ease: 'power3.out' }, 0.875);
           if (cardSlots.length) {
-            // Morning, afternoon, and night slots reveal with staggered motion
             tl.to(
               cardSlots,
-              { opacity: 1, y: 0, scale: 1, duration: 0.06, stagger: 0.02, ease: 'power2.out' },
-              0.875
+              { opacity: 1, y: 0, scale: 1, duration: 0.05, stagger: 0.016, ease: 'power2.out' },
+              0.905
             );
           }
           if (cardMetrics.length) {
-            // Dosage, duration, and total tablet information appear last
             tl.to(
               cardMetrics,
-              { opacity: 1, y: 0, duration: 0.05, stagger: 0.015, ease: 'power2.out' },
-              0.925
+              { opacity: 1, y: 0, duration: 0.04, stagger: 0.014, ease: 'power2.out' },
+              0.945
             );
           }
-          if (cardNote) {
-            tl.to(cardNote, { opacity: 1, y: 0, duration: 0.045, ease: 'power2.out' }, 0.95);
-          }
+          if (cardNote) tl.to(cardNote, { opacity: 1, y: 0, duration: 0.035, ease: 'power2.out' }, 0.965);
         }
       );
     }, sectionRef);
@@ -537,7 +671,7 @@ export function HeroTransformation() {
         </div>
 
         {/* Chapter 2: Editorial statement + Sidenote */}
-        <div ref={ch2Ref} className="hero-chapter-overlay" aria-hidden={activeStage !== 1}>
+        <div ref={ch2Ref} className="hero-chapter-overlay" aria-hidden={activeStage !== 2}>
           <div className="hero-chapter-card-left">
             <div className="hero-tag">The Problem</div>
             <div className="hero-editorial-copy">
@@ -558,7 +692,7 @@ export function HeroTransformation() {
         </div>
 
         {/* Chapter 3: Shift editorial statement + Sidenote */}
-        <div ref={ch3Ref} className="hero-chapter-overlay" aria-hidden={activeStage < 2 || activeStage > 3}>
+        <div ref={ch3Ref} className="hero-chapter-overlay" aria-hidden={activeStage !== 3}>
           <div className="hero-chapter-card-right">
             <div className="hero-tag">The Shift</div>
             <div className="hero-editorial-copy">
@@ -588,9 +722,18 @@ export function HeroTransformation() {
           </h2>
         </div>
 
-        {/* Centerpiece: Configurable Flow Video OR Fallback Rx Paper */}
-        <div className="hero-desk-center">
-          {useVideo ? (
+        {/* Shared 3D Clipboard & Fountain Pen Scene */}
+        {!useVideo && !reducedMotion && (
+          <ClipboardAndPen3D
+            sceneStateRef={sceneStateRef}
+            overlayRef={overlayRef}
+            onPaperMetrics={handlePaperMetrics}
+          />
+        )}
+
+        {/* Synced Paper Overlay (SVG Handwriting + Interactive Document Scanning UI) */}
+        {useVideo ? (
+          <div className="hero-desk-center">
             <div className="hero-video-shell">
               <video
                 ref={videoRef}
@@ -603,66 +746,76 @@ export function HeroTransformation() {
                 onError={() => setVideoFailed(true)}
               />
             </div>
-          ) : (
-            !reducedMotion && (
-              <div ref={paperStageRef} className="rx-paper-stage" aria-hidden={cardVisible}>
-                <div ref={paperSheetRef} className="rx-paper-sheet">
-                  <div className="rx-paper-fx-clip">
-                    <div ref={scanBeamRef} className="rx-scan-beam" />
-                  </div>
-                  <div ref={paperTopRef} className="rx-paper-top">
-                    <div>
-                      <div className="rx-clinic-name">{heroPrescription.rawHandwriting.clinic}</div>
-                      <div className="rx-clinic-sub">
-                        {heroPrescription.rawHandwriting.date} ·{' '}
-                        {heroPrescription.rawHandwriting.patient}
-                      </div>
-                    </div>
-                    <div className="rx-symbol">Rx</div>
-                  </div>
+          </div>
+        ) : (
+          !reducedMotion && (
+            <div ref={overlayRef} className="rx-paper-overlay" aria-hidden={cardVisible}>
+              <div ref={paperSurfaceSmoothRef} className="rx-paper-smooth-veil" />
 
-                  <div ref={ruledLinesRef} className="rx-ruled-area">
-                    <svg
-                      ref={svgRef}
-                      viewBox="0 0 480 195"
-                      className="rx-handwriting-svg"
-                      role="img"
-                      aria-label="Handwritten prescription note turning into an organized digital medicine card"
-                    >
-                      <path
-                        ref={(el) => { strokesRef.current[0] = el; }}
-                        className="hw-stroke"
-                        strokeWidth="2.5"
-                        d="M 12 38 C 20 8, 30 12, 33 38 C 36 28, 44 22, 51 35 C 55 24, 64 25, 68 36 C 75 27, 84 26, 89 35 C 97 26, 108 36, 120 29 C 128 24, 134 36, 144 35 C 154 34, 160 20, 170 21 C 178 22, 178 36, 167 36 C 175 28, 185 21, 194 21 C 203 21, 204 36, 194 36 C 204 28, 214 23, 216 35 C 225 25, 234 27, 234 42 C 234 49, 222 49, 225 41 C 232 33, 254 27, 274 31 C 288 34, 304 26, 324 31"
-                      />
-                      <path
-                        ref={(el) => { strokesRef.current[1] = el; }}
-                        className="hw-stroke"
-                        strokeWidth="2.3"
-                        d="M 16 76 C 10 72, 10 87, 21 87 C 29 87, 28 73, 19 77 C 28 77, 36 79, 36 87 C 44 80, 52 76, 52 88 C 66 80, 82 70, 87 86 C 96 79, 114 79, 124 79 C 134 71, 145 70, 146 87 C 135 87, 135 71, 145 71 C 156 79, 176 79, 188 79 C 198 70, 206 68, 209 86 C 222 86, 232 73, 232 88 C 232 74, 241 72, 240 82 C 250 83, 260 75, 264 84 C 276 74, 290 85, 294 73 C 284 85, 296 86, 314 70 L 330 69 L 320 88 C 330 87, 344 66, 346 87 C 338 86, 337 76, 346 77"
-                      />
-                      <path
-                        ref={(el) => { strokesRef.current[2] = el; }}
-                        className="hw-stroke"
-                        strokeWidth="2.2"
-                        d="M 16 118 L 12 137 M 25 118 L 21 137 M 9 124 L 30 124 M 8 131 L 29 131 M 44 118 L 46 136 M 60 117 L 57 128 L 71 128 M 69 117 L 69 137 M 90 116 L 90 136 M 84 124 L 98 123 C 106 125, 108 134, 116 131 C 122 128, 125 117, 129 117 L 129 134 C 136 135, 143 127, 148 132 C 156 128, 166 125, 178 130"
-                      />
-                      <path
-                        ref={(el) => { strokesRef.current[3] = el; }}
-                        className="hw-stroke"
-                        strokeWidth="2.0"
-                        d="M 280 166 C 290 144, 304 148, 295 170 C 306 155, 320 156, 324 167 C 334 152, 348 168, 366 158 C 384 150, 404 166, 444 156"
-                      />
-                    </svg>
-                  </div>
+              {/* Exact existing SVG handwriting paths synced to 3D fountain pen nib */}
+              <div className="rx-overlay-ruled">
+                <svg
+                  ref={svgRef}
+                  viewBox="0 0 480 195"
+                  className="rx-handwriting-svg"
+                  role="img"
+                  aria-label="Handwritten prescription note turning into an organized digital medicine card"
+                >
+                  <path
+                    ref={(el) => { strokesRef.current[0] = el; }}
+                    className="hw-stroke"
+                    strokeWidth="2.5"
+                    d="M 12 38 C 20 8, 30 12, 33 38 C 36 28, 44 22, 51 35 C 55 24, 64 25, 68 36 C 75 27, 84 26, 89 35 C 97 26, 108 36, 120 29 C 128 24, 134 36, 144 35 C 154 34, 160 20, 170 21 C 178 22, 178 36, 167 36 C 175 28, 185 21, 194 21 C 203 21, 204 36, 194 36 C 204 28, 214 23, 216 35 C 225 25, 234 27, 234 42 C 234 49, 222 49, 225 41 C 232 33, 254 27, 274 31 C 288 34, 304 26, 324 31"
+                  />
+                  <path
+                    ref={(el) => { strokesRef.current[1] = el; }}
+                    className="hw-stroke"
+                    strokeWidth="2.3"
+                    d="M 16 76 C 10 72, 10 87, 21 87 C 29 87, 28 73, 19 77 C 28 77, 36 79, 36 87 C 44 80, 52 76, 52 88 C 66 80, 82 70, 87 86 C 96 79, 114 79, 124 79 C 134 71, 145 70, 146 87 C 135 87, 135 71, 145 71 C 156 79, 176 79, 188 79 C 198 70, 206 68, 209 86 C 222 86, 232 73, 232 88 C 232 74, 241 72, 240 82 C 250 83, 260 75, 264 84 C 276 74, 290 85, 294 73 C 284 85, 296 86, 314 70 L 330 69 L 320 88 C 330 87, 344 66, 346 87 C 338 86, 337 76, 346 77"
+                  />
+                  <path
+                    ref={(el) => { strokesRef.current[2] = el; }}
+                    className="hw-stroke"
+                    strokeWidth="2.2"
+                    d="M 16 118 L 12 137 M 25 118 L 21 137 M 9 124 L 30 124 M 8 131 L 29 131 M 44 118 L 46 136 M 60 117 L 57 128 L 71 128 M 69 117 L 69 137 M 90 116 L 90 136 M 84 124 L 98 123 C 106 125, 108 134, 116 131 C 122 128, 125 117, 129 117 L 129 134 C 136 135, 143 127, 148 132 C 156 128, 166 125, 178 130"
+                  />
+                  <path
+                    ref={(el) => { strokesRef.current[3] = el; }}
+                    className="hw-stroke"
+                    strokeWidth="2.0"
+                    d="M 280 166 C 290 144, 304 148, 295 170 C 306 155, 320 156, 324 167 C 334 152, 348 168, 366 158 C 384 150, 404 166, 444 156"
+                  />
+                </svg>
+
+                {/* Subtle OCR Recognition Bounding Boxes */}
+                <div ref={(el) => { ocrBoxesRef.current[0] = el; }} className="ocr-box ocr-box--1">
+                  <span className="ocr-tag">Amoxicillin 500mg</span>
+                </div>
+                <div ref={(el) => { ocrBoxesRef.current[1] = el; }} className="ocr-box ocr-box--2">
+                  <span className="ocr-tag">1–0–1 · p.c. · 7d</span>
+                </div>
+                <div ref={(el) => { ocrBoxesRef.current[2] = el; }} className="ocr-box ocr-box--3">
+                  <span className="ocr-tag">Qty: 14 capsules</span>
                 </div>
               </div>
-            )
-          )}
-        </div>
 
-        {/* Real-time 3D GLB Fountain Pen Overlay */}
-        {!useVideo && !reducedMotion && <FountainPen3D penStateRef={penStateRef} />}
+              {/* Restrained Document Scanning Frame + Corner Markers + Sage Beam */}
+              <div ref={scanFrameRef} className="scan-doc-frame">
+                <span className="scan-corner scan-corner--tl" />
+                <span className="scan-corner scan-corner--tr" />
+                <span className="scan-corner scan-corner--bl" />
+                <span className="scan-corner scan-corner--br" />
+                <div ref={scanBeamRef} className="scan-doc-beam" />
+              </div>
+
+              <div ref={scanStatusRef} className="scan-status-pill">
+                <span className="scan-status-dot" />
+                <span>Parsing Rx</span>
+                <span ref={scanPctRef} className="scan-status-pct">0%</span>
+              </div>
+            </div>
+          )
+        )}
 
         {/* Final React Digital Prescription Card */}
         <div
