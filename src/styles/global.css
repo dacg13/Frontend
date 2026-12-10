@@ -746,8 +746,19 @@ svg {
   right: 0;
   top: 0%;
   height: 2px;
-  background: linear-gradient(90deg, transparent 0%, rgba(93, 115, 96, 0.65) 18%, var(--sage) 50%, rgba(93, 115, 96, 0.65) 82%, transparent 100%);
-  box-shadow: 0 4px 14px rgba(93, 115, 96, 0.24);
+  background: linear-gradient(90deg, transparent 0%, rgba(93, 115, 96, 0.72) 16%, var(--sage) 50%, rgba(93, 115, 96, 0.72) 84%, transparent 100%);
+  box-shadow: 0 3px 12px rgba(93, 115, 96, 0.26);
+}
+
+.scan-doc-beam::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: 22px;
+  background: linear-gradient(to top, rgba(93, 115, 96, 0.14) 0%, transparent 100%);
+  pointer-events: none;
 }
 
 .ocr-box {

@@ -245,9 +245,10 @@ export function HeroTransformation() {
               };
             };
 
-            const writeRotX = 0.42;
-            const writeRotY = -0.22;
-            const writeRotZ = -0.54;
+            // Natural ~44deg forward writing pitch toward camera for convincing perspective foreshortening
+            const writeRotX = 0.76;
+            const writeRotY = -0.26;
+            const writeRotZ = -0.52;
 
             // ---------------------------------------------------------
             // PHASE 1 (0% -> 12%): Clipboard enters diagonally from LEFT
@@ -329,24 +330,23 @@ export function HeroTransformation() {
                   sceneStateRef.current.floatWeight = inv * 0.5;
                   sceneStateRef.current.dragAllowed = false;
 
-                  // Smoothly approach Line 1 start from off-screen right
-                  const targetScaleX = isDesktop ? 2.15 : 1.25;
-                  const endX = (first.u - 0.5) * targetScaleX;
-                  const endY = (0.5 - first.v) * (targetScaleX * (195 / 480)) - 0.08;
-                  const startX = 6.2;
-                  const startY = 1.65;
+                  // Smoothly approach Line 1 start from off-screen right and blend into worldNib
+                  const startX = 5.4;
+                  const startY = 1.45;
+                  const attachMix = Math.min(1, Math.max(0, (e - 0.55) / 0.45));
 
                   sceneStateRef.current.pen = {
-                    attached: e > 0.94,
-                    x: startX * inv + endX * e,
-                    y: startY * inv + endY * e + Math.sin(e * Math.PI) * 0.35,
-                    z: 3.2 * Math.pow(inv, 1.5) + 0.14,
+                    attached: e > 0.55,
+                    attachMix,
+                    x: startX * inv - 0.65 * e,
+                    y: startY * inv + 0.22 * e + Math.sin(e * Math.PI) * 0.28,
+                    z: 2.8 * Math.pow(inv, 1.5) + 0.14,
                     rx: -0.45 * inv + writeRotX * e,
                     ry: -1.45 * inv + writeRotY * e,
                     rz: -1.35 * inv + writeRotZ * e,
                     u: first.u,
                     v: first.v,
-                    lift: 0.18 * inv,
+                    lift: 0.22 * Math.pow(inv, 1.3),
                     opacity: Math.min(1, e * 2.8),
                   };
                 },
@@ -358,17 +358,17 @@ export function HeroTransformation() {
             // PHASE 4 (32% -> 58%): Synchronized 3D Pen Writing on Clipboard
             // ---------------------------------------------------------
             const lineSegments = [
-              { idx: 0, start: 0.32, dur: 0.068 },
-              { idx: 1, start: 0.398, dur: 0.068 },
-              { idx: 2, start: 0.476, dur: 0.048 },
-              { idx: 3, start: 0.534, dur: 0.044 },
+              { idx: 0, start: 0.32, dur: 0.062 },
+              { idx: 1, start: 0.40, dur: 0.064 },
+              { idx: 2, start: 0.482, dur: 0.042 },
+              { idx: 3, start: 0.542, dur: 0.036 },
             ];
 
             lineSegments.forEach(({ idx, start, dur }, segPos) => {
               const pathEl = strokePaths[idx];
               if (!pathEl) return;
 
-              // Natural nib lift + pause between lines
+              // Natural pause, nib lift, and travel arc between separate lines
               if (segPos > 0) {
                 const prevPath = strokePaths[lineSegments[segPos - 1].idx];
                 const hopProxy = { t: 0 };
@@ -376,29 +376,30 @@ export function HeroTransformation() {
                   hopProxy,
                   {
                     t: 1,
-                    duration: 0.01,
+                    duration: 0.012,
                     ease: 'sine.inOut',
                     onUpdate: () => {
                       const prevEnd = getPathUV(prevPath, 1);
                       const nextStart = getPathUV(pathEl, 0);
                       const h = hopProxy.t;
-                      const lift = Math.sin(h * Math.PI) * 0.38;
+                      const lift = Math.sin(h * Math.PI) * 0.24;
                       sceneStateRef.current.pen = {
                         attached: true,
+                        attachMix: 1,
                         x: 0,
                         y: 0,
                         z: 0,
                         u: prevEnd.u + (nextStart.u - prevEnd.u) * h,
                         v: prevEnd.v + (nextStart.v - prevEnd.v) * h,
                         lift,
-                        rx: writeRotX + lift * 0.15,
+                        rx: writeRotX + lift * 0.18,
                         ry: writeRotY,
-                        rz: writeRotZ - lift * 0.1,
+                        rz: writeRotZ - lift * 0.12,
                         opacity: 1,
                       };
                     },
                   },
-                  start - 0.01
+                  start - 0.015
                 );
               }
 
@@ -416,9 +417,10 @@ export function HeroTransformation() {
                       const angle = Math.atan2(uv.dy, uv.dx);
                       const tangentTilt = Math.max(-0.14, Math.min(0.14, angle * 0.08));
                       const microWave = Math.sin(strokeProxy.t * Math.PI * 10);
-                      sceneStateRef.current.pointerWeight = 0.25;
+                      sceneStateRef.current.pointerWeight = 0.22;
                       sceneStateRef.current.pen = {
                         attached: true,
+                        attachMix: 1,
                         x: 0,
                         y: 0,
                         z: 0,
@@ -453,55 +455,59 @@ export function HeroTransformation() {
                   const baseX = (last.u - 0.5) * targetScaleX;
                   const baseY = (0.5 - last.v) * (targetScaleX * (195 / 480)) - 0.08;
 
-                  if (p < 0.2) {
-                    // Lift nib naturally
-                    const k = p / 0.2;
-                    const lift = 0.55 * (1 - Math.pow(1 - k, 2));
+                  if (p < 0.18) {
+                    // Lift nib naturally off the paper
+                    const k = p / 0.18;
+                    const lift = 0.42 * (1 - Math.pow(1 - k, 2));
                     sceneStateRef.current.pen = {
                       attached: true,
+                      attachMix: 1,
                       x: 0,
                       y: 0,
                       z: 0,
                       u: last.u,
                       v: last.v,
                       lift,
-                      rx: writeRotX + 0.16 * k,
-                      ry: writeRotY - 0.2 * k,
-                      rz: writeRotZ + 0.1 * k,
+                      rx: writeRotX + 0.18 * k,
+                      ry: writeRotY - 0.14 * k,
+                      rz: writeRotZ + 0.12 * k,
                       opacity: 1,
                     };
                   } else if (p < 0.34) {
-                    // Brief poised pause & subtle flourish
-                    const k = (p - 0.2) / 0.14;
+                    // Brief poised pause & angle pen towards the viewer
+                    const k = (p - 0.18) / 0.16;
+                    const easeK = 1 - Math.pow(1 - k, 2);
                     sceneStateRef.current.pen = {
-                      attached: false,
-                      x: baseX + 0.18 * k,
-                      y: baseY + 0.1 * k,
-                      z: 0.68 + 0.6 * k,
-                      rx: writeRotX + 0.16 + 0.32 * k,
-                      ry: writeRotY - 0.2 - 0.72 * k,
-                      rz: writeRotZ + 0.1 + 0.3 * k,
+                      attached: true,
+                      attachMix: 1 - k,
+                      x: baseX + 0.15 * easeK,
+                      y: baseY + 0.08 * easeK,
+                      z: 0.75 + 0.85 * easeK,
+                      rx: writeRotX + 0.18 + 0.32 * easeK,
+                      ry: writeRotY - 0.14 - 0.28 * easeK,
+                      rz: writeRotZ + 0.12 + 0.26 * easeK,
                       u: last.u,
                       v: last.v,
-                      lift: 0,
+                      lift: 0.42 + 0.25 * easeK,
                       opacity: 1,
                     };
                   } else {
-                    // Dramatic Z-axis fly-by out right foreground
+                    // Accelerate directly towards the camera (+Z) so perspective enlarges it toward screen
                     const k = (p - 0.34) / 0.66;
-                    const accel = Math.pow(k, 1.85);
+                    const accel = Math.pow(k, 1.75);
                     sceneStateRef.current.pen = {
                       attached: false,
-                      x: baseX + 0.18 + 5.8 * accel,
-                      y: baseY + 0.1 - 0.9 * accel,
-                      z: 1.28 + 7.2 * accel,
-                      rx: 0.9 + 0.45 * accel,
-                      ry: -0.68 - 0.9 * accel,
-                      rz: -0.14 + 0.48 * accel,
+                      attachMix: 0,
+                      x: baseX + 0.15 + 1.25 * accel,
+                      y: baseY + 0.08 - 0.38 * accel,
+                      z: 1.6 + 7.1 * accel,
+                      rx: writeRotX + 0.5 + 0.28 * accel,
+                      ry: writeRotY - 0.42 - 0.35 * accel,
+                      rz: writeRotZ + 0.38 + 0.24 * accel,
                       u: last.u,
                       v: last.v,
                       lift: 0,
-                      opacity: k > 0.92 ? Math.max(0, 1 - (k - 0.92) / 0.08) : 1,
+                      opacity: k > 0.90 ? Math.max(0, 1 - (k - 0.90) / 0.10) : 1,
                     };
                   }
                 },
@@ -535,9 +541,27 @@ export function HeroTransformation() {
 
             // Brief OCR recognition highlights as beam passes each line
             ocrBoxes.forEach((boxEl, i) => {
-              const boxAt = 0.695 + i * 0.024;
-              tl.to(boxEl, { opacity: 1, scale: 1, duration: 0.018, ease: 'power2.out' }, boxAt)
-                .to(boxEl, { opacity: 0.35, duration: 0.025, ease: 'power1.out' }, boxAt + 0.055);
+              const boxAt = 0.695 + i * 0.023;
+              tl.to(
+                boxEl,
+                {
+                  opacity: 1,
+                  scale: 1,
+                  backgroundColor: 'rgba(93, 115, 96, 0.15)',
+                  duration: 0.018,
+                  ease: 'power2.out',
+                },
+                boxAt
+              ).to(
+                boxEl,
+                {
+                  opacity: 0.55,
+                  backgroundColor: 'rgba(93, 115, 96, 0.07)',
+                  duration: 0.024,
+                  ease: 'power1.out',
+                },
+                boxAt + 0.048
+              );
             });
 
             // Restrained pointer responsiveness during scanning

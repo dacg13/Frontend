@@ -3,8 +3,8 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
-export const SCENE_FOV = 34;
-export const SCENE_CAMERA_Z = 10;
+export const SCENE_FOV = 38;
+export const SCENE_CAMERA_Z = 8.9;
 
 function createRendererAndEnv(container, zIndex) {
   const renderer = new THREE.WebGLRenderer({
@@ -50,14 +50,14 @@ function addStudioLights(scene) {
 }
 
 function createPrescriptionPaperTexture(maxAnisotropy) {
-  const W = 910;
-  const H = 1300;
+  const W = 744;
+  const H = 1064;
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext('2d');
 
-  // Pre-compute deterministic warm cotton paper grain tile once (fast & subtle)
+  // Subtle deterministic cotton paper fiber grain tile
   const grainCanvas = document.createElement('canvas');
   grainCanvas.width = 256;
   grainCanvas.height = 256;
@@ -67,27 +67,35 @@ function createPrescriptionPaperTexture(maxAnisotropy) {
     seed = (seed * 1664525 + 1013904223) >>> 0;
     return seed / 4294967296;
   };
-  for (let i = 0; i < 3600; i += 1) {
+  for (let i = 0; i < 3200; i += 1) {
     const gx = rand() * 256;
     const gy = rand() * 256;
     const isFiber = rand() > 0.72;
-    gCtx.fillStyle = rand() > 0.45 ? 'rgba(130, 118, 96, 0.025)' : 'rgba(255, 255, 255, 0.04)';
+    gCtx.fillStyle = rand() > 0.45 ? 'rgba(115, 102, 82, 0.03)' : 'rgba(255, 255, 255, 0.04)';
     if (isFiber) {
-      gCtx.fillRect(gx, gy, 2 + rand() * 4, 0.8);
+      gCtx.fillRect(gx, gy, 1.8 + rand() * 3.5, 0.7);
     } else {
       gCtx.fillRect(gx, gy, 1, 1);
     }
   }
   const grainPattern = ctx.createPattern(grainCanvas, 'repeat');
 
+  const drawTextCrisp = (text, x, y, strokeWidth = 0) => {
+    ctx.fillText(text, x, y);
+    if (strokeWidth > 0) {
+      ctx.lineWidth = strokeWidth;
+      ctx.strokeText(text, x, y);
+    }
+  };
+
   const drawSheet = () => {
     ctx.clearRect(0, 0, W, H);
 
-    // 1. Clean bright warm-ivory stationery base
-    const baseGrad = ctx.createRadialGradient(W * 0.5, H * 0.42, W * 0.15, W * 0.5, H * 0.5, H * 0.82);
+    // 1. Clean bright natural white paper with subtle warm ivory perimeter
+    const baseGrad = ctx.createRadialGradient(W * 0.5, H * 0.42, W * 0.14, W * 0.5, H * 0.5, H * 0.84);
     baseGrad.addColorStop(0, '#fcfaf4');
-    baseGrad.addColorStop(0.7, '#f9f5ec');
-    baseGrad.addColorStop(1, '#f3ede0');
+    baseGrad.addColorStop(0.72, '#f9f6ee');
+    baseGrad.addColorStop(1, '#f3eee2');
     ctx.fillStyle = baseGrad;
     ctx.fillRect(0, 0, W, H);
 
@@ -96,83 +104,90 @@ function createPrescriptionPaperTexture(maxAnisotropy) {
       ctx.fillRect(0, 0, W, H);
     }
 
-    // Subtle recessed shadow directly under metallic clip
-    const clipShadow = ctx.createLinearGradient(0, 124, 0, 182);
-    clipShadow.addColorStop(0, 'rgba(20, 24, 30, 0.06)');
-    clipShadow.addColorStop(1, 'rgba(20, 24, 30, 0)');
+    // Soft paper depth shadow directly under metallic clip (~y 0..145)
+    const clipShadow = ctx.createLinearGradient(0, 100, 0, 148);
+    clipShadow.addColorStop(0, 'rgba(16, 20, 26, 0.09)');
+    clipShadow.addColorStop(1, 'rgba(16, 20, 26, 0)');
     ctx.fillStyle = clipShadow;
-    ctx.fillRect(0, 124, W, 58);
+    ctx.fillRect(0, 100, W, 48);
 
-    const marginL = 70;
-    const marginR = W - 70;
+    const marginL = 58;
+    const marginR = W - 58;
 
-    // 2. Printed Clinic Header (positioned below clipboard clip)
+    // 2. Crisp Printed Clinic Header (positioned safely below clipboard clip)
     ctx.textBaseline = 'alphabetic';
     ctx.textAlign = 'left';
-    if ('letterSpacing' in ctx) ctx.letterSpacing = '2.0px';
-    ctx.font = '700 22px "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif';
-    ctx.fillStyle = '#05080d';
-    ctx.fillText('BROOKLYN HEIGHTS FAMILY PRACTICE', marginL, 206);
+    ctx.lineJoin = 'round';
+    if ('letterSpacing' in ctx) ctx.letterSpacing = '1.6px';
+    ctx.font = '800 18px "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.fillStyle = '#04060a';
+    ctx.strokeStyle = '#04060a';
+    drawTextCrisp('BROOKLYN HEIGHTS FAMILY PRACTICE', marginL, 168, 0.35);
 
-    if ('letterSpacing' in ctx) ctx.letterSpacing = '0.3px';
-    ctx.font = '600 15px "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif';
-    ctx.fillStyle = '#151f2c';
-    ctx.fillText('142 Montague Street, Brooklyn, NY 11201  ·  Tel (718) 555-0194', marginL, 232);
+    if ('letterSpacing' in ctx) ctx.letterSpacing = '0.2px';
+    ctx.font = '600 12.5px "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.fillStyle = '#121923';
+    ctx.strokeStyle = '#121923';
+    drawTextCrisp('142 Montague Street, Brooklyn, NY 11201  ·  Tel (718) 555-0194', marginL, 190, 0.25);
 
     // Prominent serif Rx emblem on upper-right
     if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
     ctx.textAlign = 'right';
-    ctx.font = 'italic 500 78px "Instrument Serif", Georgia, "Times New Roman", serif';
-    ctx.fillStyle = '#05080d';
-    ctx.fillText('Rx', marginR, 252);
+    ctx.font = 'italic 500 66px "Instrument Serif", Georgia, "Times New Roman", serif';
+    ctx.fillStyle = '#04060a';
+    ctx.strokeStyle = '#04060a';
+    drawTextCrisp('Rx', marginR, 208, 0.45);
 
     // Patient & Date fields
     ctx.textAlign = 'left';
-    if ('letterSpacing' in ctx) ctx.letterSpacing = '1.4px';
-    ctx.font = '700 12.5px "DM Sans", sans-serif';
-    ctx.fillStyle = '#1d2734';
-    ctx.fillText('PATIENT', marginL, 278);
+    if ('letterSpacing' in ctx) ctx.letterSpacing = '1.1px';
+    ctx.font = '700 10.5px "DM Sans", sans-serif';
+    ctx.fillStyle = '#17202c';
+    ctx.fillText('PATIENT', marginL, 228);
 
     if ('letterSpacing' in ctx) ctx.letterSpacing = '0.2px';
-    ctx.font = '600 16px "DM Sans", sans-serif';
-    ctx.fillStyle = '#060a10';
-    ctx.fillText('M. Vance', marginL + 74, 278);
+    ctx.font = '600 13.5px "DM Sans", sans-serif';
+    ctx.fillStyle = '#04060a';
+    ctx.strokeStyle = '#04060a';
+    drawTextCrisp('M. Vance', marginL + 60, 228, 0.25);
 
-    ctx.strokeStyle = 'rgba(8, 12, 18, 0.36)';
-    ctx.lineWidth = 1.4;
+    ctx.strokeStyle = 'rgba(8, 12, 18, 0.42)';
+    ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.moveTo(marginL + 68, 284);
-    ctx.lineTo(400, 284);
+    ctx.moveTo(marginL + 56, 233);
+    ctx.lineTo(328, 233);
     ctx.stroke();
 
-    if ('letterSpacing' in ctx) ctx.letterSpacing = '1.4px';
-    ctx.font = '700 12.5px "DM Sans", sans-serif';
-    ctx.fillStyle = '#1d2734';
-    ctx.fillText('DATE', 430, 278);
+    if ('letterSpacing' in ctx) ctx.letterSpacing = '1.1px';
+    ctx.font = '700 10.5px "DM Sans", sans-serif';
+    ctx.fillStyle = '#17202c';
+    ctx.fillText('DATE', 352, 228);
 
     if ('letterSpacing' in ctx) ctx.letterSpacing = '0.2px';
-    ctx.font = '600 16px "DM Sans", sans-serif';
-    ctx.fillStyle = '#060a10';
-    ctx.fillText('14 Oct · Rx #4082', 482, 278);
+    ctx.font = '600 13.5px "DM Sans", sans-serif';
+    ctx.fillStyle = '#04060a';
+    ctx.strokeStyle = '#04060a';
+    drawTextCrisp('14 Oct · Rx #4082', 394, 228, 0.25);
 
+    ctx.strokeStyle = 'rgba(8, 12, 18, 0.42)';
     ctx.beginPath();
-    ctx.moveTo(476, 284);
-    ctx.lineTo(marginR - 94, 284);
+    ctx.moveTo(390, 233);
+    ctx.lineTo(marginR - 78, 233);
     ctx.stroke();
 
     // Subtle horizontal header divider
-    ctx.strokeStyle = 'rgba(8, 12, 18, 0.48)';
-    ctx.lineWidth = 1.8;
+    ctx.strokeStyle = 'rgba(6, 10, 16, 0.56)';
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.moveTo(marginL, 310);
-    ctx.lineTo(marginR, 310);
+    ctx.moveTo(marginL, 255);
+    ctx.lineTo(marginR, 255);
     ctx.stroke();
 
-    // 3. Spacious writing area with 4 extremely faint horizontal writing guidelines
-    // Scaled proportionally to SVG stroke rows (52% vertical center, 480:195 aspect)
-    const guideYs = [597, 675, 752, 830];
+    // 3. Spacious writing area with 4 faint horizontal writing guidelines
+    // Aligned to the SVG stroke rows (52% vertical center, 480:195 aspect)
+    const guideYs = [489, 553, 616, 680];
     ctx.strokeStyle = 'rgba(10, 15, 22, 0.16)';
-    ctx.lineWidth = 1.4;
+    ctx.lineWidth = 1.25;
     guideYs.forEach((gy) => {
       ctx.beginPath();
       ctx.moveTo(marginL, gy);
@@ -272,31 +287,49 @@ export function ClipboardAndPen3D({
     clipCtx.renderer.setSize(width, height, false);
     penCtx.renderer.setSize(width, height, false);
 
-    // Contact shadows
-    const clipShadowTex = makeShadowTex(0.28, 0.12);
+    // Contact shadows (desk clipboard shadow + subtle barrel shadow + crisp nib point shadow)
+    const clipShadowTex = makeShadowTex(0.36, 0.15);
     const clipShadowMat = new THREE.MeshBasicMaterial({
       map: clipShadowTex,
       transparent: true,
       depthWrite: false,
       opacity: 0,
     });
-    const clipShadowGeo = new THREE.PlaneGeometry(3.6, 4.6);
+    const clipShadowGeo = new THREE.PlaneGeometry(3.85, 4.9);
     const clipShadow = new THREE.Mesh(clipShadowGeo, clipShadowMat);
     clipScene.add(clipShadow);
 
-    const penShadowTex = makeShadowTex(0.32, 0.13);
+    const penShadowTex = makeShadowTex(0.24, 0.08);
     const penShadowMat = new THREE.MeshBasicMaterial({
       map: penShadowTex,
       transparent: true,
       depthWrite: false,
       opacity: 0,
     });
-    const penShadowGeo = new THREE.PlaneGeometry(1.3, 0.55);
+    const penShadowGeo = new THREE.PlaneGeometry(1.05, 0.24);
     const penShadow = new THREE.Mesh(penShadowGeo, penShadowMat);
     penScene.add(penShadow);
 
+    const nibShadowTex = makeShadowTex(0.46, 0.16);
+    const nibShadowMat = new THREE.MeshBasicMaterial({
+      map: nibShadowTex,
+      transparent: true,
+      depthWrite: false,
+      opacity: 0,
+    });
+    const nibShadowGeo = new THREE.PlaneGeometry(0.26, 0.2);
+    const nibShadow = new THREE.Mesh(nibShadowGeo, nibShadowMat);
+    penScene.add(nibShadow);
+
     const clipDisposables = [clipShadowGeo, clipShadowMat, clipShadowTex];
-    const penDisposables = [penShadowGeo, penShadowMat, penShadowTex];
+    const penDisposables = [
+      penShadowGeo,
+      penShadowMat,
+      penShadowTex,
+      nibShadowGeo,
+      nibShadowMat,
+      nibShadowTex,
+    ];
 
     // Shared coordinate pivots
     const clipboardPivot = new THREE.Group();
@@ -398,11 +431,12 @@ export function ClipboardAndPen3D({
                 if (m.roughnessMap) { m.roughnessMap.dispose(); m.roughnessMap = null; }
                 if (m.metalnessMap) { m.metalnessMap.dispose(); m.metalnessMap = null; }
                 m.map = paperTex;
-                m.color.setHex(0xffffff);
+                // Slightly tempered base tint keeps crisp header legibility under ACESFilmic lighting
+                m.color.setHex(0xe5e1d7);
                 m.metalness = 0;
                 m.roughness = 0.96;
                 m.specularIntensity = 0.08;
-                m.envMapIntensity = 0.16;
+                m.envMapIntensity = 0.14;
               } else {
                 m.envMapIntensity = 1.05;
               }
@@ -485,7 +519,8 @@ export function ClipboardAndPen3D({
         }
 
         const rawLength = Math.max(0.001, capWorld.distanceTo(nibWorld));
-        const normScale = 3.65 / rawLength;
+        // Slightly fuller fountain pen scale paired with natural 3D foreshortening
+        const normScale = 2.82 / rawLength;
 
         const yAxis = capWorld.clone().sub(nibWorld).normalize();
         const rawUp = clipWorld.clone().sub(nibWorld);
@@ -591,11 +626,22 @@ export function ClipboardAndPen3D({
       const floatY = Math.sin(elapsed * 1.45) * 0.022 * (st.floatWeight || 0);
       const floatRot = Math.cos(elapsed * 1.1) * 0.008 * (st.floatWeight || 0);
 
+      const attachMix =
+        st.pen.attachMix !== undefined ? st.pen.attachMix : st.pen.attached ? 1 : 0;
+      const nibPress =
+        attachMix > 0.85 ? Math.max(0, 1 - (st.pen.lift || 0) * 2.5) * attachMix : 0;
+
       const targetClipX = st.clip.x;
       const targetClipY = st.clip.y + floatY;
-      const targetClipZ = st.clip.z + pointer.hoverMix * 0.14;
-      const targetClipRx = st.clip.rx + (-pointer.smoothY * 0.065 + pointer.dragY) * pointerStrength;
-      const targetClipRy = st.clip.ry + (pointer.smoothX * 0.085 + pointer.dragX) * pointerStrength;
+      const targetClipZ = st.clip.z + pointer.hoverMix * 0.14 - nibPress * 0.009;
+      const targetClipRx =
+        st.clip.rx +
+        (-pointer.smoothY * 0.065 + pointer.dragY) * pointerStrength +
+        nibPress * ((st.pen.v - 0.5) * 0.014);
+      const targetClipRy =
+        st.clip.ry +
+        (pointer.smoothX * 0.085 + pointer.dragX) * pointerStrength +
+        nibPress * ((st.pen.u - 0.5) * 0.012);
       const targetClipRz = st.clip.rz + floatRot;
 
       smoothClip.x += (targetClipX - smoothClip.x) * k;
@@ -650,7 +696,7 @@ export function ClipboardAndPen3D({
       let targetPenRy = st.pen.ry;
       let targetPenRz = st.pen.rz;
 
-      if (st.pen.attached && clipboardLoaded) {
+      if (attachMix > 0 && clipboardLoaded) {
         const writeAreaWidth = paperInfo.width * 0.84;
         const writeAreaHeight = writeAreaWidth * (195 / 480);
         const writeCenterX = paperInfo.cx;
@@ -661,13 +707,13 @@ export function ClipboardAndPen3D({
         const lz = paperInfo.frontZ + (st.pen.lift || 0);
 
         const worldNib = tmpLocal.set(lx, ly, lz).applyMatrix4(clipboardPivot.matrixWorld);
-        targetPenX = worldNib.x;
-        targetPenY = worldNib.y;
-        targetPenZ = worldNib.z;
+        targetPenX = st.pen.x * (1 - attachMix) + worldNib.x * attachMix;
+        targetPenY = st.pen.y * (1 - attachMix) + worldNib.y * attachMix;
+        targetPenZ = st.pen.z * (1 - attachMix) + worldNib.z * attachMix;
 
-        targetPenRx += smoothClip.rx * 0.65;
-        targetPenRy += smoothClip.ry * 0.65;
-        targetPenRz += smoothClip.rz;
+        targetPenRx += smoothClip.rx * 0.65 * attachMix;
+        targetPenRy += smoothClip.ry * 0.65 * attachMix;
+        targetPenRz += smoothClip.rz * attachMix;
       }
 
       smoothPen.x += (targetPenX - smoothPen.x) * k;
@@ -687,21 +733,30 @@ export function ClipboardAndPen3D({
       });
 
       if (penNibAnchor.visible && clipboardPivot.visible) {
-        const heightAbovePaper = st.pen.attached
-          ? Math.max(0, st.pen.lift || 0)
-          : Math.max(0, smoothPen.z - smoothClip.z - paperInfo.frontZ);
-        const penProx = Math.max(0, 1 - heightAbovePaper / 1.1);
+        const heightAbovePaper =
+          attachMix > 0.5
+            ? Math.max(0, st.pen.lift || 0)
+            : Math.max(0, smoothPen.z - smoothClip.z - paperInfo.frontZ * responsiveScale);
+        const penProx = Math.max(0, 1 - heightAbovePaper / 0.9);
+        const nibProx = Math.max(0, 1 - heightAbovePaper / 0.45);
+        const shadowPlaneZ = smoothClip.z + paperInfo.frontZ * responsiveScale + 0.008;
+
+        // Soft angled barrel shadow
         penShadow.visible = penProx > 0.04;
-        penShadow.position.set(
-          smoothPen.x + 0.24,
-          smoothPen.y + 0.14,
-          smoothClip.z + paperInfo.frontZ * responsiveScale + 0.008
-        );
-        penShadow.rotation.set(smoothClip.rx, smoothClip.ry, smoothPen.rz + 0.45);
-        penShadow.scale.setScalar(responsiveScale * (1 + heightAbovePaper * 0.55));
-        penShadowMat.opacity = smoothPen.opacity * penProx * smoothClip.opacity * 0.85;
+        penShadow.position.set(smoothPen.x + 0.28, smoothPen.y + 0.36, shadowPlaneZ);
+        penShadow.rotation.set(smoothClip.rx, smoothClip.ry, smoothPen.rz + 1.05);
+        penShadow.scale.setScalar(responsiveScale * (1 + heightAbovePaper * 0.45));
+        penShadowMat.opacity = smoothPen.opacity * penProx * smoothClip.opacity * 0.52;
+
+        // Crisp pinpoint contact shadow directly underneath the nib tip
+        nibShadow.visible = nibProx > 0.04;
+        nibShadow.position.set(smoothPen.x + 0.016, smoothPen.y - 0.012, shadowPlaneZ + 0.001);
+        nibShadow.rotation.set(smoothClip.rx, smoothClip.ry, smoothClip.rz);
+        nibShadow.scale.setScalar(responsiveScale * (1 + heightAbovePaper * 1.4));
+        nibShadowMat.opacity = smoothPen.opacity * nibProx * smoothClip.opacity * 0.85;
       } else {
         penShadow.visible = false;
+        nibShadow.visible = false;
       }
 
       clipCtx.renderer.render(clipScene, camera);
