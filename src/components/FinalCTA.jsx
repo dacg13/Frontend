@@ -9,7 +9,7 @@ export function FinalCTA() {
           <span className="be-giant" style={{ color: 'var(--sage)' }}>PicMed</span>
         </div>
         <div className="be-arrow-box" aria-hidden="true">
-          <ArrowUpRight size={42} strokeWidth={2} />
+          <ArrowUpRight size={42} strokeWidth={2} className="be-arrow-svg" />
         </div>
       </a>
     </section>

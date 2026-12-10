@@ -6,6 +6,7 @@ Cinematic, scroll-driven editorial landing page for **PicMed** — transforming 
 
 - **React 18** + **Vite 5**
 - **GSAP + ScrollTrigger** for the pinned multi-chapter scroll transformation
+- **Three.js** (`GLTFLoader` + `RoomEnvironment` PBR lighting) for the 3D fountain pen animation
 - **Lucide React** icons
 - **Instrument Serif** & **DM Sans** typography
 
@@ -28,4 +29,10 @@ npm run dev
    ffmpeg -i input.mp4 -g 1 -pix_fmt yuv420p prescription-flow.mp4
    ```
 
-When `VITE_PRESCRIPTION_VIDEO_URL` is unset, `HeroTransformation` renders the interactive scroll-scrubbed fountain pen and paper-to-card sequence.
+When `VITE_PRESCRIPTION_VIDEO_URL` is unset, `HeroTransformation` renders the interactive scroll-scrubbed 3D fountain pen and paper-to-card sequence.
+
+## 3D Model Credits & Attribution
+
+- **"Luxury Pen"** (`public/models/fountain-pen.glb`) by **dylanheyes** ([Sketchfab profile](https://sketchfab.com/dylanheyes))
+- Source: [Luxury Pen on Sketchfab](https://sketchfab.com/3d-models/luxury-pen-11c3a825d8cd4c16ab2edc3f5613fd84)
+- License: **CC-BY-4.0** ([Creative Commons Attribution 4.0 International](http://creativecommons.org/licenses/by/4.0/))

@@ -193,6 +193,7 @@ svg {
 }
 
 .pm-h-link {
+  position: relative;
   font-size: 11.5px;
   font-weight: 500;
   letter-spacing: 0.03em;
@@ -201,11 +202,32 @@ svg {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  transition: opacity 0.25s ease;
+  transition: opacity 0.25s ease, transform 0.2s ease;
+}
+
+.pm-h-link::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -3px;
+  height: 1px;
+  background-color: currentColor;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .pm-h-link:hover {
-  opacity: 0.55;
+  opacity: 0.68;
+}
+
+.pm-h-link:hover::after {
+  transform: scaleX(1);
+}
+
+.pm-h-link:active {
+  transform: scale(0.97);
 }
 
 .pm-h-link--muted {
@@ -626,24 +648,19 @@ svg {
   stroke-linejoin: round;
 }
 
-/* Luxury Fountain Pen Anchor (origin 0,0 = nib tip) */
-.pen-nib-anchor {
+/* 3D Fountain Pen WebGL Overlay */
+.pen-3d-canvas-host {
   position: absolute;
-  left: 0;
-  top: 0;
-  width: 0;
-  height: 0;
+  inset: 0;
   pointer-events: none;
   z-index: 12;
-  will-change: transform, opacity;
+  overflow: hidden;
 }
 
-.luxury-pen-svg {
-  width: clamp(210px, 26vw, 310px);
-  height: auto;
-  overflow: visible;
-  transform: translate(0, 0);
-  filter: drop-shadow(10px 22px 18px rgba(17, 18, 16, 0.28));
+.pen-3d-canvas-host canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .rx-scan-beam {
@@ -720,6 +737,32 @@ svg {
 
 .hero-stage-pill.is-active .hero-stage-pill-dot {
   background-color: var(--sage);
+}
+
+.hero-scroll-arrow {
+  animation: pm-scroll-cue 2.4s ease-in-out infinite;
+}
+
+@keyframes pm-scroll-cue {
+  0%, 100% { transform: translateY(0); opacity: 0.72; }
+  50% { transform: translateY(3px); opacity: 1; }
+}
+
+.hero-progress-track {
+  width: 96px;
+  height: 1.5px;
+  background-color: rgba(17, 18, 16, 0.14);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.hero-progress-fill {
+  width: 100%;
+  height: 100%;
+  background-color: var(--sage);
+  transform-origin: left center;
+  transform: scaleX(0);
+  will-change: transform;
 }
 
 /* =========================
@@ -817,6 +860,19 @@ svg {
   display: flex;
   flex-direction: column;
   gap: 7px;
+  transition: border-color 0.28s ease, background-color 0.28s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.rx-slot:hover {
+  transform: translateY(-2px);
+}
+
+.rx-slot-icon {
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.rx-slot:hover .rx-slot-icon {
+  transform: scale(1.14) rotate(6deg);
 }
 
 .rx-slot--active {
@@ -1041,7 +1097,20 @@ svg {
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--ivory-light);
-  transition: background-color 0.25s ease, color 0.25s ease;
+  transition: background-color 0.25s ease, color 0.25s ease, transform 0.18s ease;
+}
+
+.specimen-arrow-icon {
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.specimen-card:hover .specimen-arrow-icon,
+.specimen-card.is-active .specimen-arrow-icon {
+  transform: translate(2px, -2px);
+}
+
+.specimen-card:active {
+  transform: scale(0.99);
 }
 
 .specimen-card:hover .specimen-btn,
@@ -1121,7 +1190,16 @@ svg {
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--text-muted);
-  transition: all 0.25s ease;
+  transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.solution-tab:hover:not(.is-active) {
+  border-color: var(--charcoal);
+  color: var(--charcoal);
+}
+
+.solution-tab:active {
+  transform: scale(0.98);
 }
 
 .solution-tab.is-active {
@@ -1210,6 +1288,12 @@ svg {
   display: flex;
   align-items: center;
   justify-content: center;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease;
+}
+
+.step-card:hover .step-icon {
+  transform: scale(1.08) rotate(8deg);
+  border-color: rgba(154, 176, 157, 0.75);
 }
 
 .step-title {
@@ -1298,12 +1382,12 @@ svg {
   justify-content: center;
   opacity: 0.25;
   transform: scale(0.75);
-  transition: opacity 0.3s ease, transform 0.3s ease;
+  transition: opacity 0.3s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .press-row:hover .press-row-arrow {
   opacity: 1;
-  transform: scale(1);
+  transform: translate(3px, -3px) scale(1);
 }
 
 /* MARQUEE (MONOLITH .testimonials_marquee) */
@@ -1443,8 +1527,16 @@ svg {
   transition: background-color 0.3s ease;
 }
 
+.be-arrow-svg {
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 .be-flexbox:hover .be-arrow-box {
   background-color: var(--sage);
+}
+
+.be-flexbox:hover .be-arrow-svg {
+  transform: translate(4px, -4px);
 }
 
 /* FOOTER (MONOLITH DARK FOOTER) */
@@ -1496,11 +1588,15 @@ svg {
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  transition: background-color 0.25s ease, color 0.25s ease;
+  transition: background-color 0.25s ease, color 0.25s ease, transform 0.18s ease;
 }
 
 .footer-submit:hover {
   background-color: var(--sage-light);
+}
+
+.footer-submit:active {
+  transform: scale(0.985);
 }
 
 .back-to-top {
@@ -1515,11 +1611,16 @@ svg {
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  transition: border-color 0.25s ease;
+  transition: border-color 0.25s ease, background-color 0.25s ease, transform 0.18s ease;
 }
 
 .back-to-top:hover {
   border-color: var(--ivory-light);
+  background-color: rgba(239, 234, 224, 0.06);
+}
+
+.back-to-top:active {
+  transform: scale(0.985);
 }
 
 .footer-cols {
@@ -1651,6 +1752,11 @@ svg {
     left: 16px;
     right: 16px;
     bottom: 12px;
+    gap: 12px;
+  }
+
+  .hero-progress-track {
+    width: 54px;
   }
 
   .rx-card {

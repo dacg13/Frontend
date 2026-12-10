@@ -1,11 +1,31 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import gsap from 'gsap';
 import { ArrowRight } from 'lucide-react';
 import { DEMO_PRESCRIPTIONS } from '../data/picmedData';
 import { DigitalPrescriptionCard } from './DigitalPrescriptionCard';
 
 export function SolutionSection() {
   const [activeId, setActiveId] = useState(DEMO_PRESCRIPTIONS[0].id);
+  const rightStackRef = useRef(null);
+  const didMountRef = useRef(false);
   const current = DEMO_PRESCRIPTIONS.find((p) => p.id === activeId) || DEMO_PRESCRIPTIONS[0];
+
+  useEffect(() => {
+    if (!didMountRef.current) {
+      didMountRef.current = true;
+      return;
+    }
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced || !rightStackRef.current) return;
+
+    const slip = rightStackRef.current.querySelector('.raw-slip-bar');
+    const card = rightStackRef.current.querySelector('.rx-card');
+    gsap.fromTo(
+      [slip, card].filter(Boolean),
+      { y: 10, opacity: 0.4 },
+      { y: 0, opacity: 1, duration: 0.42, stagger: 0.06, ease: 'power2.out', overwrite: true }
+    );
+  }, [activeId]);
 
   return (
     <section id="solution" className="solution-band">
@@ -36,7 +56,7 @@ export function SolutionSection() {
             </div>
           </div>
 
-          <div className="solution-right-stack reveal-block">
+          <div ref={rightStackRef} className="solution-right-stack reveal-block">
             <div className="raw-slip-bar">
               <div>
                 <div className="raw-slip-meta">

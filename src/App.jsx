@@ -30,36 +30,346 @@ export default function App() {
     if (prefersReduced) return undefined;
 
     const ctx = gsap.context(() => {
-      gsap.utils.toArray('.reveal-block').forEach((el) => {
-        gsap.from(el, {
-          y: 26,
-          opacity: 0,
-          duration: 0.75,
-          ease: 'power2.out',
-          scrollTrigger: {
-            trigger: el,
-            start: 'top 86%',
-            once: true,
-          },
-        });
-      });
+      // 1. Problem Section — Dark transition, typography unmask, 4-card stagger & statement reveal
+      const problemSec = document.getElementById('problem');
+      if (problemSec) {
+        const heading = problemSec.querySelector('.h2-editorial');
+        const viewLink = problemSec.querySelector('.view-link');
+        const cards = problemSec.querySelectorAll('.specimen-card');
+        const lead = problemSec.querySelector('.about-large-lead');
+        const cols = problemSec.querySelectorAll('.about-two-col p');
 
-      gsap.utils.toArray('.reveal-stagger-grid').forEach((grid) => {
-        const items = grid.querySelectorAll('.reveal-stagger');
-        if (!items.length) return;
-        gsap.from(items, {
-          y: 24,
+        if (heading) {
+          gsap.from(heading, {
+            clipPath: 'inset(0% 0% 100% 0%)',
+            y: 26,
+            opacity: 0,
+            duration: 0.85,
+            ease: 'power3.out',
+            scrollTrigger: {
+              trigger: problemSec,
+              start: 'top 82%',
+              toggleActions: 'play none none reverse',
+            },
+          });
+        }
+        if (viewLink) {
+          gsap.from(viewLink, {
+            x: 16,
+            opacity: 0,
+            duration: 0.7,
+            ease: 'power2.out',
+            scrollTrigger: {
+              trigger: problemSec,
+              start: 'top 82%',
+              toggleActions: 'play none none reverse',
+            },
+          });
+        }
+        if (cards.length) {
+          gsap.from(cards, {
+            y: 32,
+            scale: 0.97,
+            opacity: 0,
+            duration: 0.72,
+            stagger: 0.09,
+            ease: 'power3.out',
+            clearProps: 'transform',
+            scrollTrigger: {
+              trigger: problemSec.querySelector('.specimen-grid'),
+              start: 'top 84%',
+              toggleActions: 'play none none reverse',
+            },
+          });
+        }
+        if (lead) {
+          gsap.from(lead, {
+            y: 26,
+            opacity: 0,
+            duration: 0.85,
+            ease: 'power3.out',
+            scrollTrigger: {
+              trigger: lead,
+              start: 'top 86%',
+              toggleActions: 'play none none reverse',
+            },
+          });
+        }
+        if (cols.length) {
+          gsap.from(cols, {
+            y: 18,
+            opacity: 0,
+            duration: 0.7,
+            stagger: 0.14,
+            ease: 'power2.out',
+            scrollTrigger: {
+              trigger: lead || problemSec,
+              start: 'top 82%',
+              toggleActions: 'play none none reverse',
+            },
+          });
+        }
+      }
+
+      // 2. Solution Section — Vertical editorial heading, staggered tabs & deep card entrance
+      const solutionSec = document.getElementById('solution');
+      if (solutionSec) {
+        const heading = solutionSec.querySelector('.h2-editorial');
+        const desc = solutionSec.querySelector('.solution-desc');
+        const tabs = solutionSec.querySelectorAll('.solution-tab');
+        const rightStack = solutionSec.querySelector('.solution-right-stack');
+
+        gsap.from([heading, desc].filter(Boolean), {
+          y: 28,
           opacity: 0,
-          duration: 0.65,
-          stagger: 0.1,
-          ease: 'power2.out',
+          duration: 0.8,
+          stagger: 0.12,
+          ease: 'power3.out',
           scrollTrigger: {
-            trigger: grid,
-            start: 'top 84%',
-            once: true,
+            trigger: solutionSec,
+            start: 'top 82%',
+            toggleActions: 'play none none reverse',
           },
         });
-      });
+
+        if (tabs.length) {
+          gsap.from(tabs, {
+            y: 14,
+            opacity: 0,
+            duration: 0.55,
+            stagger: 0.07,
+            ease: 'power2.out',
+            clearProps: 'transform',
+            scrollTrigger: {
+              trigger: solutionSec.querySelector('.solution-tabs'),
+              start: 'top 88%',
+              toggleActions: 'play none none reverse',
+            },
+          });
+        }
+
+        if (rightStack) {
+          gsap.from(rightStack, {
+            y: 36,
+            scale: 0.97,
+            opacity: 0,
+            duration: 0.9,
+            ease: 'power3.out',
+            clearProps: 'transform',
+            scrollTrigger: {
+              trigger: rightStack,
+              start: 'top 85%',
+              toggleActions: 'play none none reverse',
+            },
+          });
+        }
+      }
+
+      // 3. How It Works — Sequential 3 steps with rotating icon entrance
+      const stepsSec = document.getElementById('how-it-works');
+      if (stepsSec) {
+        const headerRow = stepsSec.querySelector('.headline-row');
+        const stepCards = stepsSec.querySelectorAll('.step-card');
+        const stepIcons = stepsSec.querySelectorAll('.step-icon');
+
+        if (headerRow) {
+          gsap.from(headerRow, {
+            y: 24,
+            opacity: 0,
+            duration: 0.75,
+            ease: 'power3.out',
+            scrollTrigger: {
+              trigger: stepsSec,
+              start: 'top 82%',
+              toggleActions: 'play none none reverse',
+            },
+          });
+        }
+
+        if (stepCards.length) {
+          gsap.from(stepCards, {
+            y: 30,
+            opacity: 0,
+            duration: 0.72,
+            stagger: 0.14,
+            ease: 'power3.out',
+            clearProps: 'transform',
+            scrollTrigger: {
+              trigger: stepsSec.querySelector('.steps-grid'),
+              start: 'top 84%',
+              toggleActions: 'play none none reverse',
+            },
+          });
+        }
+
+        if (stepIcons.length) {
+          gsap.from(stepIcons, {
+            scale: 0.65,
+            rotation: -18,
+            opacity: 0,
+            duration: 0.7,
+            stagger: 0.14,
+            ease: 'back.out(1.4)',
+            clearProps: 'transform',
+            scrollTrigger: {
+              trigger: stepsSec.querySelector('.steps-grid'),
+              start: 'top 84%',
+              toggleActions: 'play none none reverse',
+            },
+          });
+        }
+      }
+
+      // 4. Capabilities (Features) — Progressive rows + horizontal description reveal
+      const featuresSec = document.getElementById('features');
+      if (featuresSec) {
+        const headerRow = featuresSec.querySelector('.headline-row');
+        const rows = featuresSec.querySelectorAll('.press-row');
+        const descs = featuresSec.querySelectorAll('.press-row-desc');
+
+        if (headerRow) {
+          gsap.from(headerRow, {
+            y: 24,
+            opacity: 0,
+            duration: 0.75,
+            ease: 'power3.out',
+            scrollTrigger: {
+              trigger: featuresSec,
+              start: 'top 84%',
+              toggleActions: 'play none none reverse',
+            },
+          });
+        }
+
+        if (rows.length) {
+          gsap.from(rows, {
+            y: 20,
+            opacity: 0,
+            duration: 0.65,
+            stagger: 0.1,
+            ease: 'power2.out',
+            clearProps: 'opacity,transform',
+            scrollTrigger: {
+              trigger: featuresSec.querySelector('.press-list'),
+              start: 'top 84%',
+              toggleActions: 'play none none reverse',
+            },
+          });
+        }
+
+        if (descs.length) {
+          gsap.from(descs, {
+            x: -20,
+            opacity: 0,
+            duration: 0.7,
+            stagger: 0.1,
+            ease: 'power2.out',
+            clearProps: 'transform',
+            scrollTrigger: {
+              trigger: featuresSec.querySelector('.press-list'),
+              start: 'top 84%',
+              toggleActions: 'play none none reverse',
+            },
+          });
+        }
+      }
+
+      // 5. Why Legibility Matters — Heading unmask + staggered marquee cards
+      const marqueeSec = document.querySelector('.marquee-band');
+      if (marqueeSec) {
+        const heading = marqueeSec.querySelector('.h2-editorial');
+        const cards = marqueeSec.querySelectorAll('.marquee-item');
+
+        if (heading) {
+          gsap.from(heading, {
+            clipPath: 'inset(0% 0% 100% 0%)',
+            y: 22,
+            opacity: 0,
+            duration: 0.8,
+            ease: 'power3.out',
+            scrollTrigger: {
+              trigger: marqueeSec,
+              start: 'top 86%',
+              toggleActions: 'play none none reverse',
+            },
+          });
+        }
+
+        if (cards.length) {
+          gsap.from(cards, {
+            y: 24,
+            opacity: 0,
+            duration: 0.65,
+            stagger: 0.08,
+            ease: 'power2.out',
+            clearProps: 'transform',
+            scrollTrigger: {
+              trigger: marqueeSec.querySelector('.marquee-viewport'),
+              start: 'top 86%',
+              toggleActions: 'play none none reverse',
+            },
+          });
+        }
+      }
+
+      // 6. Final CTA — Powerful typography-driven entrance + arrow box
+      const ctaSec = document.getElementById('early-access');
+      if (ctaSec) {
+        const words = ctaSec.querySelectorAll('.be-giant');
+        const arrowBox = ctaSec.querySelector('.be-arrow-box');
+
+        if (words.length) {
+          gsap.from(words, {
+            clipPath: 'inset(0% 0% 100% 0%)',
+            y: 34,
+            opacity: 0,
+            duration: 0.85,
+            stagger: 0.12,
+            ease: 'power3.out',
+            scrollTrigger: {
+              trigger: ctaSec,
+              start: 'top 88%',
+              toggleActions: 'play none none reverse',
+            },
+          });
+        }
+
+        if (arrowBox) {
+          gsap.from(arrowBox, {
+            scale: 0.88,
+            opacity: 0,
+            duration: 0.7,
+            ease: 'power3.out',
+            clearProps: 'transform',
+            scrollTrigger: {
+              trigger: ctaSec,
+              start: 'top 88%',
+              toggleActions: 'play none none reverse',
+            },
+          });
+        }
+      }
+
+      // 7. Footer — Intentional staggered settle into view
+      const footerEl = document.getElementById('footer-subscribe');
+      if (footerEl) {
+        const cols = footerEl.querySelectorAll('.footer-grid > div, .footer-cols > div');
+        if (cols.length) {
+          gsap.from(cols, {
+            y: 18,
+            opacity: 0,
+            duration: 0.65,
+            stagger: 0.08,
+            ease: 'power2.out',
+            clearProps: 'transform',
+            scrollTrigger: {
+              trigger: footerEl,
+              start: 'top 90%',
+              toggleActions: 'play none none reverse',
+            },
+          });
+        }
+      }
     }, appRef);
 
     return () => ctx.revert();

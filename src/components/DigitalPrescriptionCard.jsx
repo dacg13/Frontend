@@ -14,7 +14,7 @@ export function DigitalPrescriptionCard({ prescription, className = '' }) {
       className={`rx-card ${className}`.trim()}
       aria-label={`Organized schedule for ${card.medicineName}`}
     >
-      <div className="rx-card-top">
+      <div className="rx-card-top rx-anim-top">
         <span className="rx-badge">
           <CheckCircle2 size={13} strokeWidth={2.2} />
           Organized Schedule
@@ -22,7 +22,7 @@ export function DigitalPrescriptionCard({ prescription, className = '' }) {
         <span className="rx-disclaimer">Illustrative demo · Not medical advice</span>
       </div>
 
-      <div className="rx-med-head">
+      <div className="rx-med-head rx-anim-head">
         <div>
           <h3 className="rx-med-name">{card.medicineName}</h3>
           <div className="rx-med-strength">{card.strength}</div>
@@ -38,11 +38,11 @@ export function DigitalPrescriptionCard({ prescription, className = '' }) {
           return (
             <div
               key={key}
-              className={`rx-slot ${isActive ? 'rx-slot--active' : 'rx-slot--empty'}`}
+              className={`rx-slot rx-anim-slot ${isActive ? 'rx-slot--active' : 'rx-slot--empty'}`}
             >
               <div className="rx-slot-head">
                 <span>{title}</span>
-                <Icon size={15} strokeWidth={1.9} />
+                <Icon size={15} strokeWidth={1.9} className="rx-slot-icon" />
               </div>
               <div className="rx-slot-dose">{data.label}</div>
               <div className="rx-slot-time">
@@ -54,21 +54,21 @@ export function DigitalPrescriptionCard({ prescription, className = '' }) {
       </div>
 
       <div className="rx-metrics">
-        <div className="rx-metric">
+        <div className="rx-metric rx-anim-metric">
           <Pill size={15} strokeWidth={1.9} className="rx-metric-icon" />
           <div>
             <div className="rx-metric-label">Pills / Day</div>
             <div className="rx-metric-val">{card.pillsPerDay}</div>
           </div>
         </div>
-        <div className="rx-metric">
+        <div className="rx-metric rx-anim-metric">
           <Calendar size={15} strokeWidth={1.9} className="rx-metric-icon" />
           <div>
             <div className="rx-metric-label">Duration</div>
             <div className="rx-metric-val">{card.duration}</div>
           </div>
         </div>
-        <div className="rx-metric">
+        <div className="rx-metric rx-anim-metric">
           <Package size={15} strokeWidth={1.9} className="rx-metric-icon" />
           <div>
             <div className="rx-metric-label">Total Tablets</div>
@@ -77,7 +77,7 @@ export function DigitalPrescriptionCard({ prescription, className = '' }) {
         </div>
       </div>
 
-      <div className="rx-note">
+      <div className="rx-note rx-anim-note">
         <Info size={14} strokeWidth={2} />
         <span>{card.note}</span>
       </div>

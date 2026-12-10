@@ -1,9 +1,23 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import gsap from 'gsap';
 import { ArrowUpRight } from 'lucide-react';
 import { SHORTHAND_DECODER } from '../data/picmedData';
 
 export function ProblemSection() {
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const meaningRefs = useRef([]);
+
+  useEffect(() => {
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const el = meaningRefs.current[selectedIndex];
+    if (prefersReduced || !el) return;
+
+    gsap.fromTo(
+      el,
+      { y: 5, opacity: 0.55 },
+      { y: 0, opacity: 1, duration: 0.32, ease: 'power2.out', overwrite: true }
+    );
+  }, [selectedIndex]);
 
   return (
     <section id="problem" className="dark-band">
@@ -40,10 +54,17 @@ export function ProblemSection() {
                   <div className="specimen-raw-ink">{item.raw}</div>
                 </div>
                 <div className="specimen-body">
-                  <div className="specimen-meaning">{item.meaning}</div>
+                  <div
+                    ref={(el) => {
+                      meaningRefs.current[idx] = el;
+                    }}
+                    className="specimen-meaning"
+                  >
+                    {item.meaning}
+                  </div>
                   <div className="specimen-btn">
                     <span>Decoded meaning</span>
-                    <ArrowUpRight size={13} strokeWidth={2} />
+                    <ArrowUpRight size={13} strokeWidth={2} className="specimen-arrow-icon" />
                   </div>
                 </div>
               </article>
