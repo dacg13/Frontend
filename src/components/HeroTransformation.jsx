@@ -6,6 +6,7 @@ import { PRESCRIPTION_VIDEO_URL } from '../config/media';
 import { DEMO_PRESCRIPTIONS } from '../data/picmedData';
 import { DigitalPrescriptionCard } from './DigitalPrescriptionCard';
 import { ClipboardAndPen3D } from './ClipboardAndPen3D';
+import { PrescriptionTextCursor } from './PrescriptionTextCursor';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -86,7 +87,7 @@ export function HeroTransformation() {
       opening.fromTo(
         giantTitleRef.current,
         { clipPath: 'inset(0% 0% 100% 0%)', y: 26, opacity: 0 },
-        { clipPath: 'inset(0% 0% 0% 0%)', y: 0, opacity: 1, duration: 0.95 },
+        { clipPath: 'inset(0% 0% 0% 0%)', y: 0, opacity: 1, duration: 0.95, clearProps: 'clipPath' },
         0.06
       );
 
@@ -132,7 +133,7 @@ export function HeroTransformation() {
         },
         (context) => {
           const { isDesktop } = context.conditions;
-          const scrollEnd = isDesktop ? '+=420%' : '+=260%';
+          const scrollEnd = isDesktop ? '+=445%' : '+=275%';
 
           const strokePaths = strokesRef.current.filter(Boolean);
           strokePaths.forEach((pathEl) => {
@@ -205,8 +206,8 @@ export function HeroTransformation() {
 
                 if (p < 0.22) setActiveStage(0);
                 else if (p < 0.32) setActiveStage(1);
-                else if (p < 0.65) setActiveStage(2);
-                else if (p < 0.82) setActiveStage(3);
+                else if (p < 0.68) setActiveStage(2);
+                else if (p < 0.84) setActiveStage(3);
                 else setActiveStage(4);
 
                 if (useVideo && videoRef.current && videoReady && videoRef.current.duration) {
@@ -222,9 +223,9 @@ export function HeroTransformation() {
           tl.to(introRef.current, { opacity: 0, y: -36, duration: 0.1, ease: 'power2.in' }, 0.06)
             .to(ch2Ref.current, { opacity: 1, y: 0, duration: 0.1, ease: 'power2.out' }, 0.24)
             .to(ch2Ref.current, { opacity: 0, y: -24, duration: 0.09, ease: 'power2.in' }, 0.54)
-            .to(ch3Ref.current, { opacity: 1, y: 0, duration: 0.1, ease: 'power2.out' }, 0.63)
-            .to(ch3Ref.current, { opacity: 0, y: -24, duration: 0.08, ease: 'power2.in' }, 0.80)
-            .to(ch4TitleRef.current, { opacity: 1, y: 0, duration: 0.14, ease: 'power2.out' }, 0.84);
+            .to(ch3Ref.current, { opacity: 1, y: 0, duration: 0.1, ease: 'power2.out' }, 0.65)
+            .to(ch3Ref.current, { opacity: 0, y: -24, duration: 0.08, ease: 'power2.in' }, 0.82)
+            .to(ch4TitleRef.current, { opacity: 1, y: 0, duration: 0.14, ease: 'power2.out' }, 0.855);
 
           if (useVideo) {
             tl.to('.hero-video-shell', { scale: 0.94, opacity: 0.1, duration: 0.18, ease: 'power2.inOut' }, 0.80)
@@ -439,14 +440,14 @@ export function HeroTransformation() {
             });
 
             // ---------------------------------------------------------
-            // PHASE 5 (58% -> 65%): Pen Lifts & Flies Out Towards Viewer
+            // PHASE 5 (58% -> 68%): Pen Lifts & Flies Out Towards Viewer
             // ---------------------------------------------------------
             const penExit = { t: 0 };
             tl.to(
               penExit,
               {
                 t: 1,
-                duration: 0.07,
+                duration: 0.10,
                 ease: 'none',
                 onUpdate: () => {
                   const p = penExit.t;
@@ -455,9 +456,9 @@ export function HeroTransformation() {
                   const baseX = (last.u - 0.5) * targetScaleX;
                   const baseY = (0.5 - last.v) * (targetScaleX * (195 / 480)) - 0.08;
 
-                  if (p < 0.18) {
+                  if (p < 0.15) {
                     // Lift nib naturally off the paper
-                    const k = p / 0.18;
+                    const k = p / 0.15;
                     const lift = 0.42 * (1 - Math.pow(1 - k, 2));
                     sceneStateRef.current.pen = {
                       attached: true,
@@ -473,9 +474,9 @@ export function HeroTransformation() {
                       rz: writeRotZ + 0.12 * k,
                       opacity: 1,
                     };
-                  } else if (p < 0.34) {
+                  } else if (p < 0.28) {
                     // Brief poised pause & angle pen towards the viewer
-                    const k = (p - 0.18) / 0.16;
+                    const k = (p - 0.15) / 0.13;
                     const easeK = 1 - Math.pow(1 - k, 2);
                     sceneStateRef.current.pen = {
                       attached: true,
@@ -492,9 +493,9 @@ export function HeroTransformation() {
                       opacity: 1,
                     };
                   } else {
-                    // Accelerate directly towards the camera (+Z) so perspective enlarges it toward screen
-                    const k = (p - 0.34) / 0.66;
-                    const accel = Math.pow(k, 1.75);
+                    // Glide smoothly towards the camera (+Z) so perspective enlarges it toward screen
+                    const k = (p - 0.28) / 0.72;
+                    const accel = Math.pow(k, 1.38);
                     sceneStateRef.current.pen = {
                       attached: false,
                       attachMix: 0,
@@ -507,7 +508,7 @@ export function HeroTransformation() {
                       u: last.u,
                       v: last.v,
                       lift: 0,
-                      opacity: k > 0.90 ? Math.max(0, 1 - (k - 0.90) / 0.10) : 1,
+                      opacity: k > 0.88 ? Math.max(0, 1 - (k - 0.88) / 0.12) : 1,
                     };
                   }
                 },
@@ -516,18 +517,18 @@ export function HeroTransformation() {
             );
 
             // ---------------------------------------------------------
-            // PHASE 6 (65% -> 82%): Interactive Document Scanning Sequence
+            // PHASE 6 (68% -> 84%): Interactive Document Scanning Sequence
             // ---------------------------------------------------------
             const scanPctProxy = { pct: 0 };
-            tl.to(scanFrameRef.current, { opacity: 1, scale: 1, duration: 0.03, ease: 'power2.out' }, 0.65)
-              .to(scanStatusRef.current, { opacity: 1, y: 0, duration: 0.03, ease: 'power2.out' }, 0.655)
-              .to(scanBeamRef.current, { opacity: 1, duration: 0.02 }, 0.665)
-              .to(scanBeamRef.current, { top: '96%', duration: 0.125, ease: 'none' }, 0.675)
+            tl.to(scanFrameRef.current, { opacity: 1, scale: 1, duration: 0.03, ease: 'power2.out' }, 0.68)
+              .to(scanStatusRef.current, { opacity: 1, y: 0, duration: 0.03, ease: 'power2.out' }, 0.685)
+              .to(scanBeamRef.current, { opacity: 1, duration: 0.02 }, 0.695)
+              .to(scanBeamRef.current, { top: '96%', duration: 0.115, ease: 'none' }, 0.705)
               .to(
                 scanPctProxy,
                 {
                   pct: 100,
-                  duration: 0.125,
+                  duration: 0.115,
                   ease: 'none',
                   onUpdate: () => {
                     if (scanPctRef.current) {
@@ -535,13 +536,13 @@ export function HeroTransformation() {
                     }
                   },
                 },
-                0.675
+                0.705
               )
-              .to(scanBeamRef.current, { opacity: 0, duration: 0.02 }, 0.80);
+              .to(scanBeamRef.current, { opacity: 0, duration: 0.02 }, 0.82);
 
             // Brief OCR recognition highlights as beam passes each line
             ocrBoxes.forEach((boxEl, i) => {
-              const boxAt = 0.695 + i * 0.023;
+              const boxAt = 0.72 + i * 0.021;
               tl.to(
                 boxEl,
                 {
@@ -557,10 +558,10 @@ export function HeroTransformation() {
                 {
                   opacity: 0.55,
                   backgroundColor: 'rgba(93, 115, 96, 0.07)',
-                  duration: 0.024,
+                  duration: 0.022,
                   ease: 'power1.out',
                 },
-                boxAt + 0.048
+                boxAt + 0.044
               );
             });
 
@@ -570,39 +571,39 @@ export function HeroTransformation() {
               scanClipState,
               {
                 t: 1,
-                duration: 0.17,
+                duration: 0.16,
                 onUpdate: () => {
                   sceneStateRef.current.pointerWeight = 0.55;
                   sceneStateRef.current.floatWeight = 0.4;
                 },
               },
-              0.65
+              0.68
             );
 
             // ---------------------------------------------------------
-            // PHASE 7 (82% -> 100%): Paper-to-Digital Card Transformation
+            // PHASE 7 (84% -> 100%): Paper-to-Digital Card Transformation
             // ---------------------------------------------------------
             const morphClip = { t: 0 };
             tl.to(
               [scanFrameRef.current, scanStatusRef.current, ...ocrBoxes],
-              { opacity: 0, duration: 0.035, ease: 'power1.in' },
-              0.815
+              { opacity: 0, duration: 0.03, ease: 'power1.in' },
+              0.835
             )
               .to(
                 strokePaths,
-                { opacity: 0, filter: 'blur(2.5px)', duration: 0.05, stagger: 0.006, ease: 'power1.in' },
-                0.82
+                { opacity: 0, filter: 'blur(2.5px)', duration: 0.045, stagger: 0.005, ease: 'power1.in' },
+                0.84
               )
               .to(
                 paperSurfaceSmoothRef.current,
-                { opacity: 1, duration: 0.055, ease: 'power2.inOut' },
-                0.825
+                { opacity: 1, duration: 0.05, ease: 'power2.inOut' },
+                0.845
               )
               .to(
                 morphClip,
                 {
                   t: 1,
-                  duration: 0.06,
+                  duration: 0.055,
                   ease: 'power2.inOut',
                   onUpdate: () => {
                     const m = morphClip.t;
@@ -619,29 +620,29 @@ export function HeroTransformation() {
                     };
                   },
                 },
-                0.825
+                0.845
               )
-              .to(cardRevealRef.current, { opacity: 1, scaleX: 1, scaleY: 1, y: 0, duration: 0.06, ease: 'power3.out' }, 0.855);
+              .to(cardRevealRef.current, { opacity: 1, scaleX: 1, scaleY: 1, y: 0, duration: 0.055, ease: 'power3.out' }, 0.87);
           }
 
-          // Sequenced React digital schedule reveal inside card (86% -> 100%)
-          if (cardTop) tl.to(cardTop, { opacity: 1, y: 0, duration: 0.035, ease: 'power2.out' }, 0.865);
-          if (cardHead) tl.to(cardHead, { opacity: 1, y: 0, duration: 0.045, ease: 'power3.out' }, 0.875);
+          // Sequenced React digital schedule reveal inside card (88% -> 100%)
+          if (cardTop) tl.to(cardTop, { opacity: 1, y: 0, duration: 0.032, ease: 'power2.out' }, 0.88);
+          if (cardHead) tl.to(cardHead, { opacity: 1, y: 0, duration: 0.04, ease: 'power3.out' }, 0.89);
           if (cardSlots.length) {
             tl.to(
               cardSlots,
-              { opacity: 1, y: 0, scale: 1, duration: 0.05, stagger: 0.016, ease: 'power2.out' },
-              0.905
+              { opacity: 1, y: 0, scale: 1, duration: 0.045, stagger: 0.014, ease: 'power2.out' },
+              0.915
             );
           }
           if (cardMetrics.length) {
             tl.to(
               cardMetrics,
-              { opacity: 1, y: 0, duration: 0.04, stagger: 0.014, ease: 'power2.out' },
-              0.945
+              { opacity: 1, y: 0, duration: 0.035, stagger: 0.012, ease: 'power2.out' },
+              0.95
             );
           }
-          if (cardNote) tl.to(cardNote, { opacity: 1, y: 0, duration: 0.035, ease: 'power2.out' }, 0.965);
+          if (cardNote) tl.to(cardNote, { opacity: 1, y: 0, duration: 0.032, ease: 'power2.out' }, 0.968);
         }
       );
     }, sectionRef);
@@ -665,7 +666,7 @@ export function HeroTransformation() {
 
   return (
     <section id="top" ref={sectionRef} className="home-int">
-      <div ref={pinRef} className="hero-pin-wrapper">
+      <div ref={pinRef} className={`hero-pin-wrapper ${reducedMotion ? 'hero-pin-wrapper--reduced' : ''}`.trim()}>
         {/* Subtle atmospheric texture motion */}
         {!reducedMotion && (
           <video
@@ -681,62 +682,64 @@ export function HeroTransformation() {
         <div ref={vignetteRef} className="hero-vignette" aria-hidden="true" />
 
         {/* Chapter 1: Monolith-scale intro */}
-        <div ref={introRef} className="hero-chapter-intro">
-          <h1 ref={giantTitleRef} className="hero-giant-title">picmed</h1>
-          <div className="hero-intro-bottom">
-            <div ref={microCaptionRef} className="hero-micro-caption">
-              PICMED, Handwritten Prescription Clarity — From Confusing Ink to Organized Schedule
-            </div>
-            <div ref={keepScrollingRef} className="hero-keep-scrolling">
-              <span>Keep scrolling</span>
-              <ArrowDown size={13} strokeWidth={2} className="hero-scroll-arrow" />
+        {!reducedMotion && (
+          <div ref={introRef} className="hero-chapter-intro">
+            <PrescriptionTextCursor
+              text="PICME-D"
+              titleRef={giantTitleRef}
+              size={84}
+              inertia={0.5}
+              turbulence={0.5}
+              fadeDelayMs={1000}
+              fadeDurationMs={1500}
+              clickPuff
+              intro
+              reducedMotion={reducedMotion}
+            />
+            <div className="hero-intro-bottom">
+              <div ref={microCaptionRef} className="hero-micro-caption">
+                PICME-D, Handwritten Prescription Clarity — From Confusing Ink to Organized Schedule
+              </div>
+              <div ref={keepScrollingRef} className="hero-keep-scrolling">
+                <span>Keep scrolling</span>
+                <ArrowDown size={13} strokeWidth={2} className="hero-scroll-arrow" />
+              </div>
             </div>
           </div>
-        </div>
+        )}
 
-        {/* Chapter 2: Editorial statement + Sidenote */}
-        <div ref={ch2Ref} className="hero-chapter-overlay" aria-hidden={activeStage !== 2}>
-          <div className="hero-chapter-card-left">
-            <div className="hero-tag">The Problem</div>
-            <div className="hero-editorial-copy">
-              Prescriptions were written for <em>clinic speed</em>—not for patients reading
-              dosages at the kitchen table.
+        {/* Chapter 2: Editorial statement */}
+        {!reducedMotion && (
+          <div ref={ch2Ref} className="hero-chapter-overlay" aria-hidden={activeStage !== 2}>
+            <div className="hero-chapter-card-left">
+              <div className="hero-tag">The Problem</div>
+              <div className="hero-editorial-copy">
+                Prescriptions were written for <em>clinic speed</em>—not for patients reading
+                dosages at the kitchen table.
+              </div>
             </div>
           </div>
-          <aside className="sidenote-box sidenote-box--right">
-            <div className="sidenote-head">
-              <span>Sidenote</span>
-              <span className="sidenote-dot" />
-            </div>
-            <div className="sidenote-text">
-              Rushed cursive, Latin shorthand like p.c. and q.h.s., and cramped pill counts leave
-              people guessing at home.
-            </div>
-          </aside>
-        </div>
+        )}
 
-        {/* Chapter 3: Shift editorial statement + Sidenote */}
-        <div ref={ch3Ref} className="hero-chapter-overlay" aria-hidden={activeStage !== 3}>
-          <div className="hero-chapter-card-right">
-            <div className="hero-tag">The Shift</div>
-            <div className="hero-editorial-copy">
-              Every line of messy ink resolved into <em>morning, afternoon, and night</em> clarity.
+        {/* Chapter 3: Shift editorial statement */}
+        {!reducedMotion && (
+          <div ref={ch3Ref} className="hero-chapter-overlay" aria-hidden={activeStage !== 3}>
+            <div className="hero-chapter-card-right">
+              <div className="hero-tag">The Shift</div>
+              <div className="hero-editorial-copy">
+                Every line of messy ink resolved into <em>morning, afternoon, and night</em> clarity.
+              </div>
             </div>
           </div>
-          <aside className="sidenote-box">
-            <div className="sidenote-head">
-              <span>Sidenote</span>
-              <span className="sidenote-dot" />
-            </div>
-            <div className="sidenote-text">
-              Medicine name, pills per dose, treatment duration, and total tablets—organized before
-              your first dose.
-            </div>
-          </aside>
-        </div>
+        )}
 
         {/* Chapter 4: Monolith-inspired giant stacked background display */}
-        <div ref={ch4TitleRef} className="hero-chapter-finale-title" aria-hidden="true">
+        <div
+          ref={ch4TitleRef}
+          className="hero-chapter-finale-title"
+          style={reducedMotion ? { opacity: 1 } : undefined}
+          aria-hidden="true"
+        >
           <h2 className="hero-finale-h2">
             from
             <br />
